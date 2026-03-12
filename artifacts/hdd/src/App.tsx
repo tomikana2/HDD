@@ -14,6 +14,7 @@ import Reviews from "@/pages/reviews";
 import Gaps from "@/pages/gaps";
 import Interviews from "@/pages/interviews";
 import SettingsPage from "@/pages/settings";
+import MapPage from "@/pages/map";
 import {
   LayoutDashboard,
   HelpCircle,
@@ -28,6 +29,7 @@ import {
   FolderOpen,
   Building2,
   ChevronDown,
+  GitFork,
 } from "lucide-react";
 import { useListWorkspaces, useListProjects } from "@workspace/api-client-react";
 import { useState } from "react";
@@ -43,6 +45,7 @@ const queryClient = new QueryClient({
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/map", label: "Knowledge Map", icon: GitFork },
   { path: "/questions", label: "Research Questions", icon: HelpCircle },
   { path: "/evidence", label: "Evidence", icon: Database },
   { path: "/hypotheses", label: "Hypotheses", icon: Lightbulb },
@@ -186,19 +189,26 @@ function AppLayout() {
   return (
     <div className="flex h-screen bg-background text-foreground overflow-hidden">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <Switch>
-          <Route path="/" component={() => <ProjectGuard><Dashboard /></ProjectGuard>} />
-          <Route path="/questions" component={() => <ProjectGuard><Questions /></ProjectGuard>} />
-          <Route path="/evidence" component={() => <ProjectGuard><Evidence /></ProjectGuard>} />
-          <Route path="/hypotheses" component={() => <ProjectGuard><Hypotheses /></ProjectGuard>} />
-          <Route path="/outline" component={() => <ProjectGuard><Outline /></ProjectGuard>} />
-          <Route path="/slides" component={() => <ProjectGuard><Slides /></ProjectGuard>} />
-          <Route path="/reviews" component={() => <ProjectGuard><Reviews /></ProjectGuard>} />
-          <Route path="/tasks" component={() => <ProjectGuard><Gaps /></ProjectGuard>} />
-          <Route path="/interviews" component={() => <ProjectGuard><Interviews /></ProjectGuard>} />
-          <Route path="/settings" component={SettingsPage} />
-          <Route component={NotFound} />
+          <Route path="/map" component={() => <ProjectGuard><MapPage /></ProjectGuard>} />
+          <Route component={() => (
+            <div className="flex-1 overflow-y-auto h-full">
+              <Switch>
+                <Route path="/" component={() => <ProjectGuard><Dashboard /></ProjectGuard>} />
+                <Route path="/questions" component={() => <ProjectGuard><Questions /></ProjectGuard>} />
+                <Route path="/evidence" component={() => <ProjectGuard><Evidence /></ProjectGuard>} />
+                <Route path="/hypotheses" component={() => <ProjectGuard><Hypotheses /></ProjectGuard>} />
+                <Route path="/outline" component={() => <ProjectGuard><Outline /></ProjectGuard>} />
+                <Route path="/slides" component={() => <ProjectGuard><Slides /></ProjectGuard>} />
+                <Route path="/reviews" component={() => <ProjectGuard><Reviews /></ProjectGuard>} />
+                <Route path="/tasks" component={() => <ProjectGuard><Gaps /></ProjectGuard>} />
+                <Route path="/interviews" component={() => <ProjectGuard><Interviews /></ProjectGuard>} />
+                <Route path="/settings" component={SettingsPage} />
+                <Route component={NotFound} />
+              </Switch>
+            </div>
+          )} />
         </Switch>
       </main>
     </div>
