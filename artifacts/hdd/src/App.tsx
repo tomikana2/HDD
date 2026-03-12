@@ -44,8 +44,8 @@ const queryClient = new QueryClient({
 });
 
 const navItems = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
-  { path: "/map", label: "Knowledge Map", icon: GitFork },
+  { path: "/", label: "Knowledge Map", icon: GitFork },
+  { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { path: "/questions", label: "Research Questions", icon: HelpCircle },
   { path: "/evidence", label: "Evidence", icon: Database },
   { path: "/hypotheses", label: "Hypotheses", icon: Lightbulb },
@@ -191,11 +191,11 @@ function AppLayout() {
       <Sidebar />
       <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <Switch>
-          <Route path="/map" component={() => <ProjectGuard><MapPage /></ProjectGuard>} />
+          <Route path="/" component={() => <ProjectGuard><MapPage /></ProjectGuard>} />
           <Route component={() => (
             <div className="flex-1 overflow-y-auto h-full">
               <Switch>
-                <Route path="/" component={() => <ProjectGuard><Dashboard /></ProjectGuard>} />
+                <Route path="/dashboard" component={() => <ProjectGuard><Dashboard /></ProjectGuard>} />
                 <Route path="/questions" component={() => <ProjectGuard><Questions /></ProjectGuard>} />
                 <Route path="/evidence" component={() => <ProjectGuard><Evidence /></ProjectGuard>} />
                 <Route path="/hypotheses" component={() => <ProjectGuard><Hypotheses /></ProjectGuard>} />
