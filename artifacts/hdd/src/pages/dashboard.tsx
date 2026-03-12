@@ -8,15 +8,14 @@ import {
   Target, 
   FileText, 
   MessageSquare,
-  ArrowRight,
-  Activity
+  Activity,
+  Users,
 } from "lucide-react";
 import { format } from "date-fns";
 import { Link } from "wouter";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
-import { motion } from "framer-motion";
 
 export default function Dashboard() {
   const { projectId } = useAppState();
@@ -37,135 +36,137 @@ export default function Dashboard() {
   
   if (isLoading) {
     return (
-      <div className="flex-1 p-8 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex-1 p-10 flex items-center justify-center">
+        <div style={{ width: 20, height: 20, border: "2px solid #e4dfd8", borderTopColor: "#8b837a", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
       </div>
     );
   }
 
-  if (!data) return <div className="p-8">Error loading dashboard</div>;
+  if (!data) return <div className="p-10 text-muted-foreground text-sm">ダッシュボードの読み込みに失敗しました。</div>;
 
   const { project, counts, driftAlerts, recentActivity } = data;
 
   const statCards = [
-    { label: "Open Questions", value: counts.openRq, icon: HelpCircle, color: "text-blue-400", bg: "bg-blue-400/10", link: "/questions" },
-    { label: "Hypotheses", value: counts.hypotheses, subValue: `${counts.validatedHypotheses} validated`, icon: Lightbulb, color: "text-amber-400", bg: "bg-amber-400/10", link: "/hypotheses" },
-    { label: "Open Gaps", value: counts.openGaps, icon: Target, color: "text-red-400", bg: "bg-red-400/10", link: "/tasks" },
-    { label: "Active Tasks", value: counts.openTasks, icon: CheckCircle2, color: "text-emerald-400", bg: "bg-emerald-400/10", link: "/tasks" },
-    { label: "Sources", value: counts.sources, icon: FileText, color: "text-indigo-400", bg: "bg-indigo-400/10", link: "/evidence" },
-    { label: "Open Reviews", value: counts.reviews, icon: MessageSquare, color: "text-purple-400", bg: "bg-purple-400/10", link: "/reviews" },
+    { label: "未回答の問い",  value: counts.openRq,             sub: `全 ${counts.openRq + (counts.hypotheses ?? 0)} 件中`,  icon: HelpCircle,    link: "/questions" },
+    { label: "仮説",          value: counts.hypotheses,          sub: `${counts.validatedHypotheses ?? 0} 件検証済`,          icon: Lightbulb,     link: "/hypotheses" },
+    { label: "未解決ギャップ",value: counts.openGaps,            sub: "",                                                      icon: Target,        link: "/tasks" },
+    { label: "アクティブタスク", value: counts.openTasks,        sub: "",                                                      icon: CheckCircle2,  link: "/tasks" },
+    { label: "ソース",        value: counts.sources,             sub: "",                                                      icon: FileText,      link: "/evidence" },
+    { label: "レビュー",      value: counts.reviews,             sub: "",                                                      icon: MessageSquare, link: "/reviews" },
   ];
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
+    <div className="p-10 max-w-5xl mx-auto space-y-10">
+
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <div className="border-b border-border pb-8 flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">{project.title}</h1>
-          <div className="mt-2 flex items-center gap-4 text-muted-foreground text-sm">
-            <span className="flex items-center gap-1.5"><Target className="w-4 h-4" /> {project.objective || 'No objective set'}</span>
-            <span className="flex items-center gap-1.5"><Users className="w-4 h-4" /> {project.audience || 'No audience set'}</span>
-            <span className="px-2 py-0.5 bg-primary/10 text-primary rounded text-xs font-semibold uppercase tracking-wider">{project.phase}</span>
+          <p className="text-xs font-medium text-muted-foreground tracking-widest uppercase mb-3">Project</p>
+          <h1 className="text-2xl font-medium text-foreground tracking-tight mb-3">{project.title}</h1>
+          <div className="flex flex-wrap items-center gap-4 text-muted-foreground text-xs">
+            {project.objective && (
+              <span className="flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5" /> {project.objective}
+              </span>
+            )}
+            {project.audience && (
+              <span className="flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5" /> {project.audience}
+              </span>
+            )}
+            <span className="px-2 py-0.5 border border-border text-muted-foreground text-xs tracking-widest uppercase" style={{ borderRadius: 2 }}>
+              {project.phase}
+            </span>
           </div>
         </div>
-        <div className="flex gap-3">
-          <Link href="/evidence"><Button variant="outline" className="border-border">Add Source</Button></Link>
-          <Link href="/hypotheses"><Button>Create Hypothesis</Button></Link>
+        <div className="flex gap-2">
+          <Link href="/evidence">
+            <Button variant="outline" size="sm" className="text-xs h-8 rounded-sm">
+              ソース追加
+            </Button>
+          </Link>
+          <Link href="/hypotheses">
+            <Button size="sm" className="text-xs h-8 rounded-sm">
+              仮説作成
+            </Button>
+          </Link>
         </div>
       </div>
 
-      {/* Drift Alerts */}
+      {/* Drift alerts */}
       {driftAlerts.length > 0 && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="border-red-500/20 bg-red-500/5 shadow-lg shadow-red-500/5">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-red-400 flex items-center gap-2 text-base">
-                <AlertCircle className="w-5 h-5" /> 
-                {driftAlerts.length} Sync Issues Detected
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {driftAlerts.map(alert => (
-                <div key={alert.id} className="flex items-center justify-between bg-background p-3 rounded-lg border border-red-500/10">
-                  <span className="text-sm font-medium text-foreground">{alert.summary}</span>
-                  <div className="flex gap-2">
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      className="h-8 text-xs hover:bg-red-500/20 hover:text-red-400"
-                      onClick={() => resolveIssueMutation.mutate({ projectId, issueId: alert.id, data: { status: 'ignored' } })}
-                    >
-                      Ignore
-                    </Button>
-                    <Button 
-                      size="sm" 
-                      className="h-8 text-xs bg-red-500 hover:bg-red-600 text-white"
-                      onClick={() => resolveIssueMutation.mutate({ projectId, issueId: alert.id, data: { status: 'resolved' } })}
-                    >
-                      Resolve
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {statCards.map((stat, i) => (
-          <motion.div key={stat.label} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}>
-            <Link href={stat.link}>
-              <Card className="hover:bg-muted/50 transition-colors cursor-pointer border-border/50 group">
-                <CardContent className="p-6 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground mb-1">{stat.label}</p>
-                    <div className="flex items-baseline gap-2">
-                      <h3 className="text-3xl font-bold tracking-tight text-foreground">{stat.value}</h3>
-                      {stat.subValue && <span className="text-xs text-muted-foreground">{stat.subValue}</span>}
-                    </div>
-                  </div>
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform`}>
-                    <stat.icon className="w-6 h-6" />
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Recent Activity */}
-      <Card className="border-border/50">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Activity className="w-5 h-5 text-muted-foreground" /> Recent Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {recentActivity.map((activity, i) => (
-              <div key={activity.id} className="flex gap-4 items-start group">
-                <div className="flex flex-col items-center mt-1">
-                  <div className="w-2 h-2 rounded-full bg-primary ring-4 ring-primary/10 group-hover:ring-primary/30 transition-all"></div>
-                  {i !== recentActivity.length - 1 && <div className="w-px h-full bg-border my-1"></div>}
-                </div>
-                <div className="pb-4">
-                  <p className="text-sm text-foreground">{activity.description}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{format(new Date(activity.createdAt), 'MMM d, h:mm a')}</p>
+        <div style={{ border: "1px solid #e4dfd8", borderLeft: "3px solid #b87878", borderRadius: 3, background: "#fff", padding: "16px 20px" }}>
+          <div className="flex items-center gap-2 mb-4">
+            <AlertCircle style={{ width: 14, height: 14, color: "#b87878" }} />
+            <p style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: "#b87878" }}>
+              {driftAlerts.length} 件の同期の問題
+            </p>
+          </div>
+          <div className="space-y-2">
+            {driftAlerts.map(alert => (
+              <div key={alert.id} className="flex items-center justify-between py-2 border-t border-border">
+                <span className="text-sm text-foreground">{alert.summary}</span>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" className="h-7 text-xs rounded-sm"
+                    onClick={() => resolveIssueMutation.mutate({ projectId, issueId: alert.id, data: { status: 'ignored' } })}>
+                    無視
+                  </Button>
+                  <Button size="sm" className="h-7 text-xs rounded-sm"
+                    onClick={() => resolveIssueMutation.mutate({ projectId, issueId: alert.id, data: { status: 'resolved' } })}>
+                    解決
+                  </Button>
                 </div>
               </div>
             ))}
-            {recentActivity.length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">No recent activity found in this project.</p>
-            )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
+
+      {/* Stats */}
+      <div>
+        <p className="text-xs font-medium text-muted-foreground tracking-widest uppercase mb-4">概要</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-px border border-border" style={{ background: "hsl(33,14%,88%)", borderRadius: 3, overflow: "hidden" }}>
+          {statCards.map(stat => (
+            <Link key={stat.label} href={stat.link}>
+              <div className="bg-card p-6 hover:bg-muted/50 transition-colors cursor-pointer">
+                <div className="flex items-start justify-between mb-3">
+                  <stat.icon style={{ width: 15, height: 15, color: "hsl(30,6%,52%)" }} />
+                </div>
+                <p style={{ fontSize: 28, fontWeight: 400, color: "hsl(28,12%,17%)", lineHeight: 1, marginBottom: 6, letterSpacing: "-0.02em" }}>
+                  {stat.value}
+                </p>
+                <p style={{ fontSize: 11, color: "hsl(30,6%,52%)" }}>{stat.label}</p>
+                {stat.sub && <p style={{ fontSize: 10, color: "hsl(30,6%,65%)", marginTop: 2 }}>{stat.sub}</p>}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Recent activity */}
+      <div>
+        <p className="text-xs font-medium text-muted-foreground tracking-widest uppercase mb-4">最近のアクティビティ</p>
+        <div className="border border-border bg-card" style={{ borderRadius: 3 }}>
+          {recentActivity.length === 0 ? (
+            <p className="text-sm text-muted-foreground p-8 text-center">アクティビティはまだありません。</p>
+          ) : (
+            <div>
+              {recentActivity.map((activity, i) => (
+                <div key={activity.id} className="flex gap-5 px-6 py-4" style={{ borderBottom: i < recentActivity.length - 1 ? "1px solid hsl(33,14%,88%)" : "none" }}>
+                  <div className="flex flex-col items-center pt-1.5" style={{ flexShrink: 0 }}>
+                    <div style={{ width: 6, height: 6, borderRadius: "50%", background: "hsl(33,14%,88%)", border: "1.5px solid hsl(30,6%,52%)", flexShrink: 0 }} />
+                  </div>
+                  <div>
+                    <p className="text-sm text-foreground leading-relaxed">{activity.description}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{format(new Date(activity.createdAt), 'M月 d日 H:mm')}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
     </div>
   );
-}
-
-// Just an icon filler since I forgot to import it from lucide
-function Users(props: any) {
-  return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinelinejoin="round" {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
 }

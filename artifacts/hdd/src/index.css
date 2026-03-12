@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -44,55 +44,62 @@
   --color-sidebar-accent: hsl(var(--sidebar-accent));
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
 
-  --font-sans: 'Inter', sans-serif;
+  --font-sans: 'Inter', 'Noto Sans JP', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
 }
 
 :root {
-  --background: 240 10% 4%; /* #09090b */
-  --foreground: 0 0% 98%; /* #fafafa */
-  
-  --card: 240 10% 6%; /* #0f0f11 */
-  --card-foreground: 0 0% 98%;
-  --card-border: 240 6% 15%;
-  
-  --popover: 240 10% 6%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 240 6% 15%;
-  
-  --primary: 226 100% 64%; /* #2563eb */
-  --primary-foreground: 0 0% 100%;
-  
-  --secondary: 240 6% 15%; /* #27272a */
-  --secondary-foreground: 0 0% 98%;
-  
-  --muted: 240 6% 12%; /* #1c1c1f */
-  --muted-foreground: 240 5% 65%; /* #a1a1aa */
-  
-  --accent: 240 6% 15%;
-  --accent-foreground: 0 0% 98%;
-  
-  --destructive: 0 84% 60%; /* #ef4444 */
-  --destructive-foreground: 0 0% 98%;
-  
-  --border: 240 6% 15%;
-  --input: 240 6% 15%;
-  --ring: 226 100% 64%;
-  
-  --sidebar: 240 10% 4%;
-  --sidebar-foreground: 240 5% 85%;
-  --sidebar-border: 240 6% 15%;
-  --sidebar-primary: 226 100% 64%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 240 6% 12%;
-  --sidebar-accent-foreground: 0 0% 98%;
-  
-  --radius: 0.5rem;
+  /* ─── Muji-inspired light palette ─── */
+
+  /* Base: warm off-white, like natural cotton/ecru */
+  --background: 38 22% 96%;       /* #f8f6f3 */
+  --foreground: 28 12% 17%;       /* #2d2924 warm near-black */
+
+  --card: 0 0% 100%;              /* pure white */
+  --card-foreground: 28 12% 17%;
+  --card-border: 33 14% 88%;      /* #e4dfd8 warm gray */
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 28 12% 17%;
+  --popover-border: 33 14% 88%;
+
+  /* Primary: warm dark charcoal — used sparingly */
+  --primary: 28 12% 20%;          /* #362f29 warm charcoal */
+  --primary-foreground: 38 22% 96%;
+
+  --secondary: 35 14% 91%;        /* #ece8e2 */
+  --secondary-foreground: 28 12% 17%;
+
+  --muted: 35 14% 93%;            /* #f0ece6 */
+  --muted-foreground: 30 6% 52%;  /* #8b837a warm gray */
+
+  --accent: 35 14% 90%;           /* #e8e3dc */
+  --accent-foreground: 28 12% 17%;
+
+  /* Destructive: muted terra cotta instead of bright red */
+  --destructive: 4 40% 52%;       /* #b06060 */
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 33 14% 88%;           /* #e4dfd8 */
+  --input: 33 14% 88%;
+  --ring: 28 12% 30%;             /* #544840 */
+
+  /* Sidebar: barely different warm tone from background */
+  --sidebar: 36 18% 94%;          /* #f3f0eb */
+  --sidebar-foreground: 28 12% 17%;
+  --sidebar-border: 33 14% 88%;
+  --sidebar-primary: 28 12% 20%;
+  --sidebar-primary-foreground: 38 22% 96%;
+  --sidebar-accent: 35 14% 90%;
+  --sidebar-accent-foreground: 28 12% 17%;
+
+  /* Very subtle radius — Muji avoids excessive rounding */
+  --radius: 0.2rem;
 }
 
 @layer base {
@@ -102,19 +109,26 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    font-feature-settings: "kern" 1, "liga" 1;
+    letter-spacing: 0.005em;
   }
-  
-  /* Custom Scrollbar for dark mode */
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.01em;
+    font-weight: 500;
+  }
+
+  /* Refined scrollbar */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 5px;
+    height: 5px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.3);
-    border-radius: 4px;
+    background: hsl(var(--border));
+    border-radius: 2px;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
@@ -122,11 +136,56 @@
 }
 
 @layer utilities {
-  .glass-panel {
-    @apply bg-background/80 backdrop-blur-md border border-border/50 shadow-xl shadow-black/20;
+  .muji-card {
+    @apply bg-card border border-card-border;
+    box-shadow: 0 1px 3px rgba(44, 40, 36, 0.06);
   }
-  
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-indigo-400;
+
+  .muji-section-label {
+    @apply text-xs font-medium text-muted-foreground tracking-widest uppercase;
   }
+
+  .muji-divider {
+    @apply border-t border-border;
+  }
+
+  /* Remove animation utility for components that imported motion */
+  .no-animate {
+    animation: none !important;
+    transition: opacity 0.15s ease, border-color 0.15s ease !important;
+  }
+}
+
+/* Override framer-motion initial states to avoid layout shift */
+[data-framer-component-type] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* ─── React Flow overrides for Muji map ─── */
+.react-flow__controls {
+  box-shadow: 0 1px 4px rgba(44, 40, 36, 0.08) !important;
+  border: 1px solid #e4dfd8 !important;
+  border-radius: 4px !important;
+  background: #ffffff !important;
+}
+
+.react-flow__controls-button {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e4dfd8 !important;
+  color: #6b6360 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #f3f0eb !important;
+}
+
+.react-flow__minimap {
+  border-radius: 4px !important;
+  border: 1px solid #e4dfd8 !important;
+  overflow: hidden;
+}
+
+.react-flow__edge-textbg {
+  fill: rgba(255, 255, 255, 0.9) !important;
 }

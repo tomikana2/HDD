@@ -67,66 +67,110 @@ function Sidebar() {
     query: { enabled: !!workspaceId }
   });
   const projects = allProjects.filter(p => p.workspaceId === workspaceId);
-
-  const activeWs = workspaces.find(w => w.id === workspaceId);
+  const activeWs   = workspaces.find(w => w.id === workspaceId);
   const activeProj = allProjects.find(p => p.id === projectId);
 
   return (
-    <aside className="w-56 shrink-0 bg-background border-r border-border/50 flex flex-col h-full">
-      <div className="p-4 border-b border-border/50">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center">
-            <Lightbulb className="w-4 h-4 text-primary" />
-          </div>
-          <span className="font-bold text-foreground tracking-tight text-sm">HDD Platform</span>
+    <aside style={{
+      width: 220, flexShrink: 0,
+      background: "hsl(36,18%,94%)",
+      borderRight: "1px solid hsl(33,14%,88%)",
+      display: "flex", flexDirection: "column", height: "100%",
+      fontFamily: "'Inter','Noto Sans JP',sans-serif",
+    }}>
+      {/* Brand */}
+      <div style={{ padding: "20px 20px 16px", borderBottom: "1px solid hsl(33,14%,88%)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
+          <div style={{ width: 6, height: 24, background: "hsl(28,12%,20%)", borderRadius: 1 }} />
+          <span style={{ fontSize: 13, fontWeight: 600, color: "hsl(28,12%,17%)", letterSpacing: "0.02em" }}>
+            HDD Platform
+          </span>
         </div>
 
-        <div className="space-y-1">
-          <div className="relative">
-            <button
-              onClick={() => setWsOpen(o => !o)}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
-            >
-              <Building2 className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate flex-1 text-left">{activeWs?.name || "Select workspace"}</span>
-              <ChevronDown className={`w-3 h-3 shrink-0 transition-transform ${wsOpen ? "rotate-180" : ""}`} />
+        {/* Workspace selector */}
+        <div style={{ marginBottom: 6 }}>
+          <p style={{ fontSize: 9, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(30,6%,52%)", marginBottom: 4 }}>
+            Workspace
+          </p>
+          <div style={{ position: "relative" }}>
+            <button onClick={() => setWsOpen(o => !o)} style={{
+              width: "100%", display: "flex", alignItems: "center", gap: 6,
+              padding: "6px 8px", background: "transparent",
+              border: "1px solid hsl(33,14%,88%)", borderRadius: 3,
+              cursor: "pointer", textAlign: "left",
+            }}>
+              <Building2 style={{ width: 11, height: 11, color: "hsl(30,6%,52%)", flexShrink: 0 }} />
+              <span style={{ flex: 1, fontSize: 12, color: activeWs ? "hsl(28,12%,17%)" : "hsl(30,6%,52%)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {activeWs?.name || "ワークスペースを選択"}
+              </span>
+              <ChevronDown style={{ width: 10, height: 10, color: "hsl(30,6%,52%)", transform: wsOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
             </button>
             {wsOpen && (
-              <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-popover border border-border rounded-md shadow-lg py-1 max-h-48 overflow-y-auto">
+              <div style={{
+                position: "absolute", top: "100%", left: 0, right: 0, zIndex: 50,
+                marginTop: 2, background: "#fff", border: "1px solid hsl(33,14%,88%)",
+                borderRadius: 3, boxShadow: "0 4px 16px rgba(44,40,36,0.1)",
+                maxHeight: 180, overflowY: "auto",
+              }}>
                 {workspaces.map(ws => (
-                  <button key={ws.id} onClick={() => { setWorkspaceId(ws.id); setProjectId(null); setWsOpen(false); }} className={`w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors ${ws.id === workspaceId ? "text-primary font-medium" : "text-foreground"}`}>
+                  <button key={ws.id} onClick={() => { setWorkspaceId(ws.id); setProjectId(null); setWsOpen(false); }} style={{
+                    width: "100%", textAlign: "left", padding: "8px 12px", fontSize: 12,
+                    background: ws.id === workspaceId ? "hsl(35,14%,93%)" : "transparent",
+                    color: "hsl(28,12%,17%)", border: "none", cursor: "pointer",
+                    fontWeight: ws.id === workspaceId ? 500 : 400,
+                  }}>
                     {ws.name}
                   </button>
                 ))}
                 <Link href="/settings" onClick={() => setWsOpen(false)}>
-                  <div className="px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors border-t border-border mt-1">
-                    + New workspace
+                  <div style={{ padding: "7px 12px", fontSize: 11, color: "hsl(30,6%,52%)", borderTop: "1px solid hsl(33,14%,88%)", cursor: "pointer" }}>
+                    + 新規作成
                   </div>
                 </Link>
               </div>
             )}
           </div>
+        </div>
 
-          <div className="relative">
-            <button
-              onClick={() => setProjOpen(o => !o)}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
-              disabled={!workspaceId}
-            >
-              <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate flex-1 text-left">{activeProj?.title || "Select project"}</span>
-              <ChevronDown className={`w-3 h-3 shrink-0 transition-transform ${projOpen ? "rotate-180" : ""}`} />
+        {/* Project selector */}
+        <div>
+          <p style={{ fontSize: 9, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(30,6%,52%)", marginBottom: 4 }}>
+            Project
+          </p>
+          <div style={{ position: "relative" }}>
+            <button onClick={() => setProjOpen(o => !o)} disabled={!workspaceId} style={{
+              width: "100%", display: "flex", alignItems: "center", gap: 6,
+              padding: "6px 8px", background: "transparent",
+              border: "1px solid hsl(33,14%,88%)", borderRadius: 3,
+              cursor: workspaceId ? "pointer" : "not-allowed", textAlign: "left",
+              opacity: workspaceId ? 1 : 0.5,
+            }}>
+              <FolderOpen style={{ width: 11, height: 11, color: "hsl(30,6%,52%)", flexShrink: 0 }} />
+              <span style={{ flex: 1, fontSize: 12, color: activeProj ? "hsl(28,12%,17%)" : "hsl(30,6%,52%)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {activeProj?.title || "プロジェクトを選択"}
+              </span>
+              <ChevronDown style={{ width: 10, height: 10, color: "hsl(30,6%,52%)", transform: projOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
             </button>
             {projOpen && workspaceId && (
-              <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-popover border border-border rounded-md shadow-lg py-1 max-h-48 overflow-y-auto">
+              <div style={{
+                position: "absolute", top: "100%", left: 0, right: 0, zIndex: 50,
+                marginTop: 2, background: "#fff", border: "1px solid hsl(33,14%,88%)",
+                borderRadius: 3, boxShadow: "0 4px 16px rgba(44,40,36,0.1)",
+                maxHeight: 180, overflowY: "auto",
+              }}>
                 {projects.map(proj => (
-                  <button key={proj.id} onClick={() => { setProjectId(proj.id); setProjOpen(false); }} className={`w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors ${proj.id === projectId ? "text-primary font-medium" : "text-foreground"}`}>
+                  <button key={proj.id} onClick={() => { setProjectId(proj.id); setProjOpen(false); }} style={{
+                    width: "100%", textAlign: "left", padding: "8px 12px", fontSize: 12,
+                    background: proj.id === projectId ? "hsl(35,14%,93%)" : "transparent",
+                    color: "hsl(28,12%,17%)", border: "none", cursor: "pointer",
+                    fontWeight: proj.id === projectId ? 500 : 400,
+                  }}>
                     {proj.title}
                   </button>
                 ))}
                 <Link href="/settings" onClick={() => setProjOpen(false)}>
-                  <div className="px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors border-t border-border mt-1">
-                    + New project
+                  <div style={{ padding: "7px 12px", fontSize: 11, color: "hsl(30,6%,52%)", borderTop: "1px solid hsl(33,14%,88%)", cursor: "pointer" }}>
+                    + 新規作成
                   </div>
                 </Link>
               </div>
@@ -135,25 +179,51 @@ function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+      {/* Nav */}
+      <nav style={{ flex: 1, padding: "14px 12px", overflowY: "auto" }}>
+        <p style={{ fontSize: 9, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(30,6%,52%)", padding: "0 8px 10px" }}>
+          Navigation
+        </p>
         {navItems.map(({ path, label, icon: Icon }) => {
           const isActive = path === "/" ? location === "/" : location.startsWith(path);
           return (
             <Link key={path} href={path}>
-              <div className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"}`}>
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{label}</span>
+              <div style={{
+                display: "flex", alignItems: "center", gap: 9,
+                padding: "7px 10px", marginBottom: 1,
+                borderRadius: 3,
+                background: isActive ? "rgba(44,40,36,0.07)" : "transparent",
+                borderLeft: isActive ? "2px solid hsl(28,12%,20%)" : "2px solid transparent",
+                cursor: "pointer",
+                transition: "background 0.1s",
+              }}
+              onMouseEnter={e => { if (!isActive) (e.currentTarget as HTMLDivElement).style.background = "rgba(44,40,36,0.04)"; }}
+              onMouseLeave={e => { if (!isActive) (e.currentTarget as HTMLDivElement).style.background = "transparent"; }}
+              >
+                <Icon style={{ width: 14, height: 14, flexShrink: 0, color: isActive ? "hsl(28,12%,17%)" : "hsl(30,6%,52%)" }} />
+                <span style={{ fontSize: 12, fontWeight: isActive ? 500 : 400, color: isActive ? "hsl(28,12%,17%)" : "hsl(30,6%,52%)" }}>
+                  {label}
+                </span>
               </div>
             </Link>
           );
         })}
       </nav>
 
-      <div className="p-3 border-t border-border/50">
+      {/* Settings footer */}
+      <div style={{ padding: "12px", borderTop: "1px solid hsl(33,14%,88%)" }}>
         <Link href="/settings">
-          <div className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${location === "/settings" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"}`}>
-            <Settings className="w-4 h-4 shrink-0" />
-            <span>Settings</span>
+          <div style={{
+            display: "flex", alignItems: "center", gap: 9, padding: "7px 10px",
+            borderRadius: 3, cursor: "pointer",
+            background: location === "/settings" ? "rgba(44,40,36,0.07)" : "transparent",
+            borderLeft: location === "/settings" ? "2px solid hsl(28,12%,20%)" : "2px solid transparent",
+          }}
+          onMouseEnter={e => { if (location !== "/settings") (e.currentTarget as HTMLDivElement).style.background = "rgba(44,40,36,0.04)"; }}
+          onMouseLeave={e => { if (location !== "/settings") (e.currentTarget as HTMLDivElement).style.background = "transparent"; }}
+          >
+            <Settings style={{ width: 14, height: 14, color: "hsl(30,6%,52%)" }} />
+            <span style={{ fontSize: 12, color: "hsl(30,6%,52%)" }}>Settings</span>
           </div>
         </Link>
       </div>
@@ -163,16 +233,25 @@ function Sidebar() {
 
 function NoProject() {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center bg-background text-center p-8">
-      <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-        <FolderOpen className="w-8 h-8 text-primary" />
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "hsl(38,22%,96%)", padding: 48, textAlign: "center" }}>
+      <div style={{ width: 40, height: 40, borderRadius: 4, border: "1px solid hsl(33,14%,88%)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20, background: "#fff" }}>
+        <FolderOpen style={{ width: 18, height: 18, color: "hsl(30,6%,52%)" }} />
       </div>
-      <h2 className="text-xl font-bold text-foreground mb-2">No project selected</h2>
-      <p className="text-muted-foreground mb-6 max-w-sm">Create or select a workspace and project to get started with Hypothesis-Driven Development.</p>
+      <h2 style={{ fontSize: 16, fontWeight: 500, color: "hsl(28,12%,17%)", marginBottom: 8, letterSpacing: "-0.01em" }}>
+        プロジェクトが選択されていません
+      </h2>
+      <p style={{ fontSize: 13, color: "hsl(30,6%,52%)", marginBottom: 28, maxWidth: 320, lineHeight: 1.7 }}>
+        ワークスペースとプロジェクトを選択または作成して、Hypothesis-Driven Development を開始してください。
+      </p>
       <Link href="/settings">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium cursor-pointer hover:bg-primary/90 transition-colors">
-          <Settings className="w-4 h-4" />
-          Go to Settings
+        <div style={{
+          display: "inline-flex", alignItems: "center", gap: 6,
+          padding: "9px 18px", borderRadius: 3,
+          background: "hsl(28,12%,20%)", color: "hsl(38,22%,96%)",
+          fontSize: 12, fontWeight: 500, cursor: "pointer", letterSpacing: "0.01em",
+        }}>
+          <Settings style={{ width: 13, height: 13 }} />
+          Settings へ
         </div>
       </Link>
     </div>
@@ -219,12 +298,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AppStateProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <AppStateProvider>
             <AppLayout />
-          </WouterRouter>
-        </AppStateProvider>
-        <Toaster />
+            <Toaster />
+          </AppStateProvider>
+        </WouterRouter>
       </TooltipProvider>
     </QueryClientProvider>
   );
