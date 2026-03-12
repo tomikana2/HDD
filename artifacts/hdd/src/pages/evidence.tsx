@@ -1,176 +1,242 @@
 import { useState } from "react";
 import { useAppState } from "@/hooks/use-app-state";
 import { useListSources, useCreateSource, useListExtracts, useCreateExtract } from "@workspace/api-client-react";
-import { Database, FileText, Link as LinkIcon, FileAudio, FileSpreadsheet, Plus, Quote, Tag } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Database, FileText, Link as LinkIcon, FileAudio, Plus, Quote, Tag, Search } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+
+const C = {
+  bg: "#f8f6f3", white: "#ffffff", text: "#2d2924", muted: "#8b837a",
+  border: "#e4dfd8", primary: "#362f29", red: "#b94040", amber: "#b07d2e",
+  green: "#3a6b3a",
+};
+
+const TYPE_COLORS: Record<string, string> = {
+  url: "#3a6b3a", pdf: "#b94040", transcript: "#b07d2e", note: "#8b837a", other: "#8b837a",
+};
+
+const EXTRACT_BORDER: Record<string, string> = {
+  fact: "#3a6b3a", quote: "#b07d2e", insight: "#362f29",
+};
+
+const fld: React.CSSProperties = {
+  width: "100%", boxSizing: "border-box" as const,
+  background: C.bg, border: `1px solid ${C.border}`, borderRadius: 2,
+  padding: "8px 10px", fontSize: 13, color: C.text,
+  fontFamily: "'Inter','Noto Sans JP',sans-serif", outline: "none",
+};
+
+const sel: React.CSSProperties = { ...fld };
+
+function SourceIcon({ type }: { type: string }) {
+  const color = TYPE_COLORS[type] ?? C.muted;
+  if (type === "pdf")        return <FileText style={{ width: 13, height: 13, color }} />;
+  if (type === "url")        return <LinkIcon style={{ width: 13, height: 13, color }} />;
+  if (type === "transcript") return <FileAudio style={{ width: 13, height: 13, color }} />;
+  return <FileText style={{ width: 13, height: 13, color }} />;
+}
 
 export default function Evidence() {
   const { projectId } = useAppState();
   const queryClient = useQueryClient();
   const [selectedSourceId, setSelectedSourceId] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [extractForm, setExtractForm] = useState({ content: "", extractType: "fact" as any, confidence: 80 });
 
-  const { data: sources = [], isLoading: isLoadingSources } = useListSources(projectId!, { query: { enabled: !!projectId } });
-  const { data: allExtracts = [], isLoading: isLoadingExtracts } = useListExtracts(projectId!, { query: { enabled: !!projectId } });
+  const { data: sources = [], isLoading } = useListSources(projectId!, { query: { enabled: !!projectId } });
+  const { data: allExtracts = [] } = useListExtracts(projectId!, { query: { enabled: !!projectId } });
 
   const createSourceMutation = useCreateSource({
-    mutation: { onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/sources`] });
-      setSelectedSourceId(data.id);
-    }}
+    mutation: {
+      onSuccess: (data) => {
+        queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/sources`] });
+        setSelectedSourceId(data.id);
+      }
+    }
   });
 
   const createExtractMutation = useCreateExtract({
-    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/extracts`] }) }
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/extracts`] });
+        setExtractForm({ content: "", extractType: "fact", confidence: 80 });
+      }
+    }
   });
-
-  const [newExtractForm, setNewExtractForm] = useState({ content: "", extractType: "fact" as any, confidence: 80 });
 
   if (!projectId) return null;
 
   const selectedSource = sources.find(s => s.id === selectedSourceId);
   const sourceExtracts = allExtracts.filter(e => e.sourceId === selectedSourceId);
+  const filtered = sources.filter(s => s.title.toLowerCase().includes(search.toLowerCase()));
 
-  const getSourceIcon = (type: string) => {
-    switch (type) {
-      case 'pdf': return <FileText className="w-4 h-4 text-red-400" />;
-      case 'url': return <LinkIcon className="w-4 h-4 text-blue-400" />;
-      case 'transcript': return <FileAudio className="w-4 h-4 text-amber-400" />;
-      case 'spreadsheet': return <FileSpreadsheet className="w-4 h-4 text-emerald-400" />;
-      default: return <FileText className="w-4 h-4 text-muted-foreground" />;
-    }
-  };
-
-  const handleCreateExtract = () => {
-    if (!selectedSourceId || !newExtractForm.content) return;
+  const handleExtract = () => {
+    if (!selectedSourceId || !extractForm.content) return;
     createExtractMutation.mutate({
       projectId,
-      data: {
-        sourceId: selectedSourceId,
-        content: newExtractForm.content,
-        extractType: newExtractForm.extractType,
-        confidence: newExtractForm.confidence
-      }
+      data: { sourceId: selectedSourceId, content: extractForm.content, extractType: extractForm.extractType, confidence: extractForm.confidence }
     });
-    setNewExtractForm({ content: "", extractType: "fact", confidence: 80 });
   };
 
   return (
-    <div className="h-full flex flex-col bg-background">
-       <div className="h-14 px-6 border-b border-border bg-card flex justify-between items-center shadow-sm">
-        <div className="flex items-center gap-3">
-          <Database className="w-5 h-5 text-emerald-400" />
-          <h1 className="font-bold text-foreground tracking-tight">Evidence Library</h1>
-        </div>
-        <Button size="sm" onClick={() => createSourceMutation.mutate({ projectId, data: { title: "New Source", sourceType: "url", tags: [] } })}>
-          <Plus className="w-4 h-4 mr-1" /> Add Source
-        </Button>
-      </div>
-
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left: Source List */}
-        <div className="w-1/3 xl:w-1/4 border-r border-border bg-card/30 overflow-y-auto">
-          <div className="p-4">
-            <Input placeholder="Search sources..." className="bg-background border-border mb-4" />
-            <div className="space-y-2">
-              {sources.map(source => (
-                <div 
-                  key={source.id} 
-                  onClick={() => setSelectedSourceId(source.id)}
-                  className={`p-3 rounded-lg border cursor-pointer transition-all ${selectedSourceId === source.id ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/30'}`}
-                >
-                  <div className="flex items-center gap-2 mb-1.5">
-                    {getSourceIcon(source.sourceType)}
-                    <span className="text-xs font-mono font-medium text-muted-foreground uppercase">{source.sourceType}</span>
-                  </div>
-                  <h3 className="font-semibold text-sm line-clamp-2 leading-snug">{source.title}</h3>
-                  <div className="mt-2 flex gap-1 flex-wrap">
-                    {source.tags.map(tag => (
-                       <span key={tag} className="text-[9px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded flex items-center gap-1"><Tag className="w-2.5 h-2.5"/> {tag}</span>
-                    ))}
-                  </div>
-                </div>
-              ))}
+    <div style={{ height: "100%", display: "flex", fontFamily: "'Inter','Noto Sans JP',sans-serif", background: C.bg }}>
+      {/* Left: source list */}
+      <div style={{ width: 280, minWidth: 240, borderRight: `1px solid ${C.border}`, display: "flex", flexDirection: "column", background: C.white }}>
+        {/* Header */}
+        <div style={{ padding: "14px 14px 10px", borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <Database style={{ width: 13, height: 13, color: C.muted }} />
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: C.text }}>EVIDENCE</span>
             </div>
+            <button
+              onClick={() => createSourceMutation.mutate({ projectId, data: { title: "New Source", sourceType: "url", tags: [] } })}
+              style={{
+                display: "flex", alignItems: "center", gap: 4,
+                padding: "4px 9px", borderRadius: 2, border: `1px solid ${C.border}`,
+                background: C.white, color: C.text, cursor: "pointer", fontSize: 11,
+              }}
+            >
+              <Plus style={{ width: 10, height: 10 }} /> 追加
+            </button>
+          </div>
+          <div style={{ position: "relative" }}>
+            <Search style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", width: 11, height: 11, color: C.muted }} />
+            <input placeholder="ソースを検索..." value={search} onChange={e => setSearch(e.target.value)} style={{ ...fld, paddingLeft: 26, fontSize: 12 }} />
           </div>
         </div>
 
-        {/* Right: Extracts */}
-        <div className="flex-1 overflow-y-auto bg-background p-6 lg:p-8">
-          {selectedSource ? (
-            <div className="max-w-3xl mx-auto space-y-8">
-              {/* Source Header */}
-              <div>
-                 <div className="flex items-center gap-2 mb-2">
-                    {getSourceIcon(selectedSource.sourceType)}
-                    <span className="text-sm font-mono text-muted-foreground uppercase tracking-wider">{selectedSource.sourceType}</span>
-                    <span className="text-sm text-muted-foreground mx-2">•</span>
-                    <span className="text-sm text-muted-foreground">Added {format(new Date(selectedSource.createdAt), 'MMM d, yyyy')}</span>
-                 </div>
-                 <h2 className="text-2xl font-bold">{selectedSource.title}</h2>
-                 {selectedSource.url && <a href={selectedSource.url} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline flex items-center gap-1 mt-2"><LinkIcon className="w-3 h-3"/> {selectedSource.url}</a>}
+        {/* List */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "6px 0" }}>
+          {isLoading ? (
+            <p style={{ padding: 16, color: C.muted, fontSize: 12, textAlign: "center" }}>読み込み中...</p>
+          ) : filtered.map(source => (
+            <button
+              key={source.id}
+              onClick={() => setSelectedSourceId(source.id)}
+              style={{
+                display: "block", width: "100%", textAlign: "left",
+                padding: "10px 14px", background: "none", border: "none", cursor: "pointer",
+                borderLeft: selectedSourceId === source.id ? `3px solid ${C.primary}` : "3px solid transparent",
+                borderBottom: `1px solid ${C.border}`,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                <SourceIcon type={source.sourceType} />
+                <span style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.06em", color: TYPE_COLORS[source.sourceType] ?? C.muted, fontWeight: 600 }}>{source.sourceType}</span>
               </div>
-
-              {/* Create Extract Form */}
-              <Card className="border-border bg-card/50 shadow-inner">
-                <CardContent className="p-4 space-y-4">
-                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Quote className="w-4 h-4 text-primary" /> Extract Insight</h3>
-                  <Textarea 
-                    value={newExtractForm.content}
-                    onChange={e => setNewExtractForm({...newExtractForm, content: e.target.value})}
-                    placeholder="Paste a quote or type an insight derived from this source..."
-                    className="bg-background min-h-[100px] border-primary/20 focus-visible:ring-primary/20"
-                  />
-                  <div className="flex items-center justify-between">
-                    <div className="flex gap-3">
-                      <Select value={newExtractForm.extractType} onValueChange={v => setNewExtractForm({...newExtractForm, extractType: v})}>
-                        <SelectTrigger className="w-[120px] bg-background h-8"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="fact">Fact</SelectItem>
-                          <SelectItem value="quote">Quote</SelectItem>
-                          <SelectItem value="insight">Insight</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Input 
-                        type="number" 
-                        className="w-[100px] h-8 bg-background" 
-                        placeholder="Conf %" 
-                        value={newExtractForm.confidence} 
-                        onChange={e => setNewExtractForm({...newExtractForm, confidence: parseInt(e.target.value)})}
-                        min={0} max={100}
-                      />
-                    </div>
-                    <Button size="sm" onClick={handleCreateExtract} disabled={createExtractMutation.isPending || !newExtractForm.content}>Save Extract</Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Extracts List */}
-              <div className="space-y-4">
-                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-widest border-b border-border pb-2">Saved Extracts ({sourceExtracts.length})</h3>
-                {sourceExtracts.map(extract => (
-                  <div key={extract.id} className="p-4 rounded-lg border border-border bg-card shadow-sm hover:border-primary/30 transition-colors group">
-                    <div className="flex justify-between items-start mb-2">
-                       <span className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded">{extract.extractType}</span>
-                       <span className="text-xs text-muted-foreground font-mono">Conf: {extract.confidence}%</span>
-                    </div>
-                    <p className="text-foreground text-sm leading-relaxed">{extract.content}</p>
-                    <div className="mt-3 pt-3 border-t border-border/50 flex justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground">Link to Hypothesis</Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="h-full flex items-center justify-center text-muted-foreground">Select a source to view its extracts</div>
+              <p style={{ fontSize: 12, fontWeight: 600, color: C.text, lineHeight: 1.4, margin: 0 }}>{source.title}</p>
+              {source.tags?.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginTop: 5 }}>
+                  {source.tags.map((tag: string) => (
+                    <span key={tag} style={{ display: "flex", alignItems: "center", gap: 2, fontSize: 9, background: C.bg, color: C.muted, padding: "1px 5px", borderRadius: 2 }}>
+                      <Tag style={{ width: 8, height: 8 }} /> {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </button>
+          ))}
+          {filtered.length === 0 && !isLoading && (
+            <p style={{ padding: 16, color: C.muted, fontSize: 12, textAlign: "center" }}>ソースがありません</p>
           )}
         </div>
+      </div>
+
+      {/* Right: extracts */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "28px 36px", background: C.bg }}>
+        {selectedSource ? (
+          <div style={{ maxWidth: 680, margin: "0 auto" }}>
+            {/* Source header */}
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <SourceIcon type={selectedSource.sourceType} />
+                <span style={{ fontSize: 10, textTransform: "uppercase", color: TYPE_COLORS[selectedSource.sourceType] ?? C.muted, fontWeight: 600, letterSpacing: "0.05em" }}>{selectedSource.sourceType}</span>
+                <span style={{ fontSize: 10, color: C.muted }}>• Added {format(new Date(selectedSource.createdAt), "MMM d, yyyy")}</span>
+              </div>
+              <h2 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: "0 0 6px" }}>{selectedSource.title}</h2>
+              {selectedSource.url && (
+                <a href={selectedSource.url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: C.primary, display: "flex", alignItems: "center", gap: 4, textDecoration: "none" }}>
+                  <LinkIcon style={{ width: 11, height: 11 }} /> {selectedSource.url}
+                </a>
+              )}
+            </div>
+
+            {/* Extract form */}
+            <div style={{ background: C.white, border: `1px solid ${C.border}`, borderRadius: 2, padding: 16, marginBottom: 28 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 12 }}>
+                <Quote style={{ width: 13, height: 13, color: C.muted }} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.08em" }}>EXTRACT INSIGHT</span>
+              </div>
+              <textarea
+                rows={3}
+                value={extractForm.content}
+                onChange={e => setExtractForm({ ...extractForm, content: e.target.value })}
+                placeholder="引用や洞察を入力..."
+                style={{ ...fld, resize: "vertical" as const, marginBottom: 10 }}
+              />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <select value={extractForm.extractType} onChange={e => setExtractForm({ ...extractForm, extractType: e.target.value })} style={{ ...sel, width: 110, padding: "5px 8px", fontSize: 12 }}>
+                    <option value="fact">Fact</option>
+                    <option value="quote">Quote</option>
+                    <option value="insight">Insight</option>
+                  </select>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <label style={{ fontSize: 11, color: C.muted }}>Conf%</label>
+                    <input
+                      type="number" min={0} max={100}
+                      value={extractForm.confidence}
+                      onChange={e => setExtractForm({ ...extractForm, confidence: parseInt(e.target.value) })}
+                      style={{ ...sel, width: 60, padding: "5px 8px", fontSize: 12 }}
+                    />
+                  </div>
+                </div>
+                <button
+                  onClick={handleExtract}
+                  disabled={createExtractMutation.isPending || !extractForm.content}
+                  style={{
+                    padding: "6px 14px", borderRadius: 2, border: "none",
+                    background: C.primary, color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 500,
+                  }}
+                >
+                  保存
+                </button>
+              </div>
+            </div>
+
+            {/* Extracts list */}
+            <div>
+              <p style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12, borderBottom: `1px solid ${C.border}`, paddingBottom: 8 }}>
+                SAVED EXTRACTS ({sourceExtracts.length})
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {sourceExtracts.map(extract => (
+                  <div key={extract.id} style={{
+                    padding: "12px 14px", background: C.white,
+                    border: `1px solid ${C.border}`,
+                    borderLeft: `3px solid ${EXTRACT_BORDER[extract.extractType] ?? C.muted}`,
+                    borderRadius: 2,
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                      <span style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700, color: EXTRACT_BORDER[extract.extractType] ?? C.muted }}>{extract.extractType}</span>
+                      <span style={{ fontSize: 10, color: C.muted, fontFamily: "monospace" }}>Conf: {extract.confidence}%</span>
+                    </div>
+                    <p style={{ fontSize: 13, color: C.text, lineHeight: 1.6, margin: 0 }}>{extract.content}</p>
+                  </div>
+                ))}
+                {sourceExtracts.length === 0 && (
+                  <p style={{ color: C.muted, fontSize: 12, textAlign: "center", padding: "20px 0" }}>まだエクストラクトがありません</p>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.muted }}>
+            <Database style={{ width: 36, height: 36, marginBottom: 12, opacity: 0.35 }} />
+            <p style={{ fontSize: 13 }}>ソースを選択してください</p>
+          </div>
+        )}
       </div>
     </div>
   );

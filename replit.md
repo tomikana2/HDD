@@ -94,3 +94,33 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+### `artifacts/hdd` (`@workspace/hdd`)
+
+React + Vite SPA for the HDD (Hypothesis-Driven Development) platform. All UI uses **inline styles only** following the Muji design system — no Tailwind utility classes, no framer-motion, no dark gradients.
+
+**Design System (Muji)**
+- Palette: bg `#f8f6f3`, text `#2d2924`, card `#ffffff`, border `#e4dfd8`, muted `#8b837a`, primary `#362f29`
+- Radius: `0.2rem`, letter-spacing for labels: `0.09em`, ALL CAPS navigation
+- No glows, no dark backgrounds, no heavy animations
+
+**Pages**
+- `map.tsx` — Knowledge Map (ReactFlow). Node types: rq, hypothesis, outline, gap, task, source, review. Hierarchical layout with MAIN_LAYERS. Connect mode for explicit linking.
+- `dashboard.tsx` — Project stats grid
+- `questions.tsx` — Research Questions CRUD (list + editor)
+- `hypotheses.tsx` — Hypotheses board with confidence slider
+- `evidence.tsx` — Evidence library (sources + extracts)
+- `outline.tsx` — Story outline blocks (markdown body + preview)
+- `slides.tsx` — Slide deck builder with live preview panel
+- `reviews.tsx` — Review cycles with comment/decision workflow
+- `interviews.tsx` — Interview workspace with guide editor
+- `gaps.tsx` — Gaps & Tasks (sidebar list + kanban board)
+
+**Map layout constants**
+- `MAIN_LAYERS = { rq:0, hypothesis:1, outline:2, gap:3, task:4 }`, `V_GAP=210`, `H_GAP=250`
+- Source nodes on right side (`SOURCE_X = 4.5 * H_GAP`), review nodes bottom-right
+
+**Artifact links system**
+- `useListArtifactLinks(pid, {}, opts)` fetches cross-entity links
+- `OBJ_TYPE` maps nodeType → API object type string
+- `ID_PREFIX` maps nodeType → node id prefix (e.g. `rq-1`, `hyp-2`)

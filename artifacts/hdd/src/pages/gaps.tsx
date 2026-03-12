@@ -1,30 +1,66 @@
 import { useState } from "react";
 import { useAppState } from "@/hooks/use-app-state";
 import { useListGaps, useCreateGap, useUpdateGap, useListTasks, useCreateTask, useUpdateTask } from "@workspace/api-client-react";
-import { Target, Plus, CheckCircle2, Circle, ChevronRight, ListTodo } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { StatusBadge, PriorityBadge } from "@/components/ui/status-badge";
+import { Target, Plus, CheckCircle2, Circle, ListTodo, ChevronRight } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+
+const C = {
+  bg: "#f8f6f3", white: "#ffffff", text: "#2d2924", muted: "#8b837a",
+  border: "#e4dfd8", primary: "#362f29", red: "#b94040", amber: "#b07d2e",
+  green: "#3a6b3a",
+};
+
+const SEV_COLORS: Record<string, string> = {
+  critical: "#b94040", high: "#b94040", medium: "#b07d2e", low: "#8b837a",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  open: "#3a6b3a", identified: "#b07d2e", resolved: "#8b837a", closed: "#8b837a",
+  todo: "#8b837a", doing: "#b07d2e", done: "#3a6b3a", cancelled: "#8b837a",
+};
+
+function Badge({ label, color }: { label: string; color: string }) {
+  return (
+    <span style={{
+      display: "inline-block", padding: "1px 6px", borderRadius: 2,
+      fontSize: 9, fontWeight: 700, letterSpacing: "0.05em",
+      color, border: `1px solid ${color}`, textTransform: "uppercase" as const,
+    }}>
+      {label}
+    </span>
+  );
+}
+
+const fld: React.CSSProperties = {
+  width: "100%", boxSizing: "border-box" as const,
+  background: C.bg, border: `1px solid ${C.border}`, borderRadius: 2,
+  padding: "7px 10px", fontSize: 12, color: C.text,
+  fontFamily: "'Inter','Noto Sans JP',sans-serif", outline: "none",
+};
+
+const sel: React.CSSProperties = { ...fld };
 
 export default function Gaps() {
   const { projectId } = useAppState();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<"gaps" | "tasks">("gaps");
+  const [selectedGapId, setSelectedGapId] = useState<number | null>(null);
   const [showGapForm, setShowGapForm] = useState(false);
   const [showTaskForm, setShowTaskForm] = useState(false);
-  const [selectedGapId, setSelectedGapId] = useState<number | null>(null);
   const [gapForm, setGapForm] = useState({ title: "", description: "", gapType: "evidence" as const, severity: "medium" as const });
-  const [taskForm, setTaskForm] = useState({ title: "", description: "", taskType: "research" as const, gapId: "" });
+  const [taskForm, setTaskForm] = useState({ title: "", description: "", taskType: "research" as const });
 
   const { data: gaps = [] } = useListGaps(projectId!, { query: { enabled: !!projectId } });
   const { data: tasks = [] } = useListTasks(projectId!, { query: { enabled: !!projectId } });
 
   const createGapMutation = useCreateGap({
-    mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/gaps`] }); setShowGapForm(false); setGapForm({ title: "", description: "", priority: "medium" }); }}
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/gaps`] });
+        setShowGapForm(false);
+        setGapForm({ title: "", description: "", gapType: "evidence", severity: "medium" });
+      }
+    }
   });
 
   const updateGapMutation = useUpdateGap({
@@ -32,7 +68,13 @@ export default function Gaps() {
   });
 
   const createTaskMutation = useCreateTask({
-    mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/tasks`] }); setShowTaskForm(false); setTaskForm({ title: "", description: "", assignee: "", gapId: "" }); }}
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/tasks`] });
+        setShowTaskForm(false);
+        setTaskForm({ title: "", description: "", taskType: "research" });
+      }
+    }
   });
 
   const updateTaskMutation = useUpdateTask({
@@ -46,47 +88,75 @@ export default function Gaps() {
   const openTasks = tasks.filter(t => t.status !== "done" && t.status !== "cancelled");
   const doneTasks = tasks.filter(t => t.status === "done" || t.status === "cancelled");
 
+  const selectedGap = gaps.find(g => g.id === selectedGapId);
+  const relatedTasks = selectedGap ? tasks.filter(t => t.gapId === selectedGap.id) : [];
+
+  const tabBtn = (id: "gaps" | "tasks", label: string, count: number) => (
+    <button
+      onClick={() => setTab(id)}
+      style={{
+        flex: 1, padding: "7px 0", fontSize: 11, fontWeight: 600,
+        background: tab === id ? C.white : "none", border: "none",
+        borderBottom: tab === id ? `2px solid ${C.primary}` : "2px solid transparent",
+        color: tab === id ? C.text : C.muted, cursor: "pointer",
+        letterSpacing: "0.04em",
+      }}
+    >
+      {label} ({count})
+    </button>
+  );
+
   return (
-    <div className="flex h-full">
-      <div className="w-72 border-r border-border/50 bg-background/50 flex flex-col">
-        <div className="p-4 border-b border-border/50">
-          <div className="flex gap-1 bg-muted rounded-lg p-1">
-            <button onClick={() => setTab("gaps")} className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${tab === "gaps" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-              Gaps ({openGaps.length})
-            </button>
-            <button onClick={() => setTab("tasks")} className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${tab === "tasks" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-              Tasks ({openTasks.length})
-            </button>
-          </div>
+    <div style={{ height: "100%", display: "flex", fontFamily: "'Inter','Noto Sans JP',sans-serif", background: C.bg }}>
+      {/* Sidebar */}
+      <div style={{ width: 280, minWidth: 240, borderRight: `1px solid ${C.border}`, display: "flex", flexDirection: "column", background: C.white }}>
+        {/* Tabs */}
+        <div style={{ display: "flex", borderBottom: `1px solid ${C.border}` }}>
+          {tabBtn("gaps", "GAPS", openGaps.length)}
+          {tabBtn("tasks", "TASKS", openTasks.length)}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-1">
+        {/* List */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "6px 0" }}>
           {tab === "gaps" && (
             <>
               {openGaps.map(gap => (
-                <button key={gap.id} onClick={() => setSelectedGapId(gap.id)} className={`w-full text-left p-3 rounded-lg border transition-all ${selectedGapId === gap.id ? "border-primary/50 bg-primary/5" : "border-transparent hover:border-border hover:bg-muted/50"}`}>
-                  <div className="flex items-center justify-between mb-1">
-                    <Target className="w-4 h-4 text-red-400" />
-                    <PriorityBadge priority={gap.severity || "medium"} />
+                <button
+                  key={gap.id}
+                  onClick={() => setSelectedGapId(gap.id)}
+                  style={{
+                    display: "block", width: "100%", textAlign: "left",
+                    padding: "10px 14px", background: "none", border: "none", cursor: "pointer",
+                    borderLeft: selectedGapId === gap.id ? `3px solid ${C.primary}` : "3px solid transparent",
+                    borderBottom: `1px solid ${C.border}`,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+                    <Target style={{ width: 11, height: 11, color: C.red }} />
+                    <Badge label={gap.severity ?? "medium"} color={SEV_COLORS[gap.severity ?? "medium"]} />
                   </div>
-                  <p className="text-sm font-medium text-foreground line-clamp-2">{gap.title}</p>
-                  <StatusBadge status={gap.status} className="mt-1.5" />
+                  <p style={{ fontSize: 12, fontWeight: 600, color: C.text, lineHeight: 1.4, margin: "0 0 4px" }}>{gap.title}</p>
+                  <Badge label={gap.status} color={STATUS_COLORS[gap.status] ?? C.muted} />
                 </button>
               ))}
               {closedGaps.length > 0 && (
-                <div className="pt-3">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2">Resolved ({closedGaps.length})</p>
+                <div style={{ padding: "12px 14px 4px" }}>
+                  <p style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>RESOLVED ({closedGaps.length})</p>
                   {closedGaps.map(gap => (
-                    <button key={gap.id} onClick={() => setSelectedGapId(gap.id)} className="w-full text-left p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all">
-                      <p className="text-sm line-clamp-1">{gap.title}</p>
+                    <button
+                      key={gap.id}
+                      onClick={() => setSelectedGapId(gap.id)}
+                      style={{ display: "block", width: "100%", textAlign: "left", padding: "6px 0", background: "none", border: "none", cursor: "pointer" }}
+                    >
+                      <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>{gap.title}</p>
                     </button>
                   ))}
                 </div>
               )}
               {openGaps.length === 0 && closedGaps.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <Target className="w-8 h-8 text-muted-foreground mb-2 opacity-50" />
-                  <p className="text-sm text-muted-foreground">No gaps yet</p>
+                <div style={{ padding: "28px 0", textAlign: "center" }}>
+                  <Target style={{ width: 28, height: 28, color: C.border, margin: "0 auto 8px" }} />
+                  <p style={{ fontSize: 12, color: C.muted }}>ギャップなし</p>
                 </div>
               )}
             </>
@@ -95,189 +165,241 @@ export default function Gaps() {
           {tab === "tasks" && (
             <>
               {openTasks.map(task => (
-                <div key={task.id} className="p-3 rounded-lg border border-transparent hover:border-border hover:bg-muted/50 transition-all">
-                  <div className="flex items-start gap-2">
-                    <button onClick={() => updateTaskMutation.mutate({ projectId, taskId: task.id, data: { status: "done" } })}>
-                      <Circle className="w-4 h-4 text-muted-foreground mt-0.5 hover:text-emerald-400 transition-colors" />
+                <div key={task.id} style={{ padding: "10px 14px", borderBottom: `1px solid ${C.border}` }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                    <button
+                      onClick={() => updateTaskMutation.mutate({ projectId, taskId: task.id, data: { status: "done" } })}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 1 }}
+                    >
+                      <Circle style={{ width: 13, height: 13, color: C.muted }} />
                     </button>
                     <div>
-                      <p className="text-sm font-medium text-foreground">{task.title}</p>
-                      {task.assignee && <p className="text-xs text-muted-foreground mt-0.5">→ {task.assignee}</p>}
-                      <StatusBadge status={task.status} className="mt-1.5" />
+                      <p style={{ fontSize: 12, fontWeight: 600, color: C.text, margin: "0 0 4px" }}>{task.title}</p>
+                      <Badge label={task.status} color={STATUS_COLORS[task.status] ?? C.muted} />
                     </div>
                   </div>
                 </div>
               ))}
               {doneTasks.length > 0 && (
-                <div className="pt-3">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2">Done ({doneTasks.length})</p>
+                <div style={{ padding: "10px 14px 4px" }}>
+                  <p style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>DONE ({doneTasks.length})</p>
                   {doneTasks.map(task => (
-                    <div key={task.id} className="p-2 rounded-lg text-muted-foreground flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <p className="text-sm line-clamp-1">{task.title}</p>
+                    <div key={task.id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 0" }}>
+                      <CheckCircle2 style={{ width: 12, height: 12, color: C.green, flexShrink: 0 }} />
+                      <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>{task.title}</p>
                     </div>
                   ))}
                 </div>
               )}
               {openTasks.length === 0 && doneTasks.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <ListTodo className="w-8 h-8 text-muted-foreground mb-2 opacity-50" />
-                  <p className="text-sm text-muted-foreground">No tasks yet</p>
+                <div style={{ padding: "28px 0", textAlign: "center" }}>
+                  <ListTodo style={{ width: 28, height: 28, color: C.border, margin: "0 auto 8px" }} />
+                  <p style={{ fontSize: 12, color: C.muted }}>タスクなし</p>
                 </div>
               )}
             </>
           )}
         </div>
 
-        <div className="p-3 border-t border-border/50">
-          {tab === "gaps" ? (
-            <Button className="w-full" size="sm" onClick={() => setShowGapForm(true)}>
-              <Plus className="w-4 h-4 mr-1" /> New Gap
-            </Button>
-          ) : (
-            <Button className="w-full" size="sm" onClick={() => setShowTaskForm(true)}>
-              <Plus className="w-4 h-4 mr-1" /> New Task
-            </Button>
-          )}
+        {/* Footer add button */}
+        <div style={{ padding: 12, borderTop: `1px solid ${C.border}` }}>
+          <button
+            onClick={() => { tab === "gaps" ? setShowGapForm(true) : setShowTaskForm(true); }}
+            style={{
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
+              width: "100%", padding: "7px 0", borderRadius: 2,
+              border: `1px solid ${C.border}`, background: C.white, color: C.text,
+              cursor: "pointer", fontSize: 11, fontWeight: 500,
+            }}
+          >
+            <Plus style={{ width: 11, height: 11 }} />
+            {tab === "gaps" ? "New Gap" : "New Task"}
+          </button>
         </div>
       </div>
 
-      <div className="flex-1 p-8 overflow-y-auto">
-        {showGapForm && (
-          <Card className="max-w-lg mb-6 border-border/50">
-            <CardHeader><CardTitle className="text-base">New Knowledge Gap</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <Input placeholder="Gap title" value={gapForm.title} onChange={e => setGapForm(f => ({ ...f, title: e.target.value }))} />
-              <Textarea placeholder="Description (what do we not know?)" value={gapForm.description} onChange={e => setGapForm(f => ({ ...f, description: e.target.value }))} rows={3} />
-              <Select value={gapForm.gapType} onValueChange={v => setGapForm(f => ({ ...f, gapType: v as any }))}>
-                <SelectTrigger><SelectValue placeholder="Gap type" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="evidence">Evidence</SelectItem>
-                  <SelectItem value="analysis">Analysis</SelectItem>
-                  <SelectItem value="interview">Interview</SelectItem>
-                  <SelectItem value="data">Data</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={gapForm.severity} onValueChange={v => setGapForm(f => ({ ...f, severity: v as any }))}>
-                <SelectTrigger><SelectValue placeholder="Severity" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className="flex gap-2">
-                <Button onClick={() => createGapMutation.mutate({ projectId, data: { title: gapForm.title, description: gapForm.description, gapType: gapForm.gapType, severity: gapForm.severity } })} disabled={!gapForm.title}>Create</Button>
-                <Button variant="outline" onClick={() => setShowGapForm(false)}>Cancel</Button>
+      {/* Main content */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "28px 36px", background: C.bg }}>
+        {/* Gap create form */}
+        {showGapForm && tab === "gaps" && (
+          <div style={{ maxWidth: 500, background: C.white, border: `1px solid ${C.border}`, borderRadius: 2, padding: 20, marginBottom: 24 }}>
+            <p style={{ fontSize: 11, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>NEW KNOWLEDGE GAP</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <input placeholder="ギャップタイトル" value={gapForm.title} onChange={e => setGapForm(f => ({ ...f, title: e.target.value }))} style={fld} />
+              <textarea placeholder="何がわかっていないか..." rows={3} value={gapForm.description} onChange={e => setGapForm(f => ({ ...f, description: e.target.value }))} style={{ ...fld, resize: "vertical" as const }} />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <select value={gapForm.gapType} onChange={e => setGapForm(f => ({ ...f, gapType: e.target.value as any }))} style={sel}>
+                  <option value="evidence">Evidence</option>
+                  <option value="analysis">Analysis</option>
+                  <option value="interview">Interview</option>
+                  <option value="data">Data</option>
+                  <option value="other">Other</option>
+                </select>
+                <select value={gapForm.severity} onChange={e => setGapForm(f => ({ ...f, severity: e.target.value as any }))} style={sel}>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </select>
               </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {showTaskForm && (
-          <Card className="max-w-lg mb-6 border-border/50">
-            <CardHeader><CardTitle className="text-base">New Task</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <Input placeholder="Task title" value={taskForm.title} onChange={e => setTaskForm(f => ({ ...f, title: e.target.value }))} />
-              <Textarea placeholder="Description" value={taskForm.description} onChange={e => setTaskForm(f => ({ ...f, description: e.target.value }))} rows={3} />
-              <Select value={taskForm.taskType} onValueChange={v => setTaskForm(f => ({ ...f, taskType: v as any }))}>
-                <SelectTrigger><SelectValue placeholder="Task type" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="research">Research</SelectItem>
-                  <SelectItem value="analysis">Analysis</SelectItem>
-                  <SelectItem value="interview">Interview</SelectItem>
-                  <SelectItem value="revision">Revision</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className="flex gap-2">
-                <Button onClick={() => createTaskMutation.mutate({ projectId, data: { title: taskForm.title, description: taskForm.description, taskType: taskForm.taskType } })} disabled={!taskForm.title}>Create</Button>
-                <Button variant="outline" onClick={() => setShowTaskForm(false)}>Cancel</Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {tab === "gaps" && selectedGapId && (() => {
-          const gap = gaps.find(g => g.id === selectedGapId);
-          if (!gap) return null;
-          const relatedTasks = tasks.filter(t => t.gapId === gap.id);
-          return (
-            <div className="space-y-6">
-              <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <Target className="w-5 h-5 text-red-400" />
-                  <h2 className="text-xl font-bold text-foreground">{gap.title}</h2>
-                  <StatusBadge status={gap.status} />
-                  <PriorityBadge priority={gap.severity || "medium"} />
-                </div>
-                {gap.description && <p className="text-muted-foreground mt-2">{gap.description}</p>}
-                <div className="flex gap-2 mt-4">
-                  {gap.status !== "resolved" && (
-                    <Button size="sm" variant="outline" onClick={() => updateGapMutation.mutate({ projectId, gapId: gap.id, data: { status: "resolved" } })}>
-                      <CheckCircle2 className="w-4 h-4 mr-1" /> Mark Resolved
-                    </Button>
-                  )}
-                </div>
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Related Tasks ({relatedTasks.length})</h3>
-                {relatedTasks.map(task => (
-                  <div key={task.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 mb-2">
-                    <button onClick={() => updateTaskMutation.mutate({ projectId, taskId: task.id, data: { status: task.status === "done" ? "todo" : "done" } })}>
-                      {task.status === "done" ? <CheckCircle2 className="w-5 h-5 text-emerald-400" /> : <Circle className="w-5 h-5 text-muted-foreground hover:text-emerald-400 transition-colors" />}
-                    </button>
-                    <span className={`text-sm ${task.status === "done" ? "line-through text-muted-foreground" : "text-foreground"}`}>{task.title}</span>
-                    {task.assignee && <span className="text-xs text-muted-foreground ml-auto">{task.assignee}</span>}
-                  </div>
-                ))}
-                <Button size="sm" variant="outline" className="mt-2" onClick={() => { setTab("tasks"); setShowTaskForm(true); setTaskForm(f => ({ ...f, gapId: String(gap.id) })); }}>
-                  <Plus className="w-4 h-4 mr-1" /> Add Task
-                </Button>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => createGapMutation.mutate({ projectId, data: { title: gapForm.title, description: gapForm.description, gapType: gapForm.gapType, severity: gapForm.severity } })}
+                  disabled={!gapForm.title}
+                  style={{ padding: "7px 16px", borderRadius: 2, border: "none", background: C.primary, color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 500 }}
+                >
+                  作成
+                </button>
+                <button onClick={() => setShowGapForm(false)} style={{ padding: "7px 12px", borderRadius: 2, border: `1px solid ${C.border}`, background: "none", color: C.muted, cursor: "pointer", fontSize: 11 }}>
+                  キャンセル
+                </button>
               </div>
             </div>
-          );
-        })()}
-
-        {tab === "gaps" && !selectedGapId && openGaps.length > 0 && (
-          <div className="flex flex-col items-center justify-center h-full text-center">
-            <ChevronRight className="w-8 h-8 text-muted-foreground mb-2 opacity-50" />
-            <p className="text-muted-foreground">Select a gap to view details</p>
           </div>
         )}
 
+        {/* Task create form */}
+        {showTaskForm && tab === "tasks" && (
+          <div style={{ maxWidth: 500, background: C.white, border: `1px solid ${C.border}`, borderRadius: 2, padding: 20, marginBottom: 24 }}>
+            <p style={{ fontSize: 11, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>NEW TASK</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <input placeholder="タスクタイトル" value={taskForm.title} onChange={e => setTaskForm(f => ({ ...f, title: e.target.value }))} style={fld} />
+              <textarea placeholder="説明" rows={3} value={taskForm.description} onChange={e => setTaskForm(f => ({ ...f, description: e.target.value }))} style={{ ...fld, resize: "vertical" as const }} />
+              <select value={taskForm.taskType} onChange={e => setTaskForm(f => ({ ...f, taskType: e.target.value as any }))} style={sel}>
+                <option value="research">Research</option>
+                <option value="analysis">Analysis</option>
+                <option value="interview">Interview</option>
+                <option value="revision">Revision</option>
+                <option value="other">Other</option>
+              </select>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => createTaskMutation.mutate({ projectId, data: { title: taskForm.title, description: taskForm.description, taskType: taskForm.taskType } })}
+                  disabled={!taskForm.title}
+                  style={{ padding: "7px 16px", borderRadius: 2, border: "none", background: C.primary, color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 500 }}
+                >
+                  作成
+                </button>
+                <button onClick={() => setShowTaskForm(false)} style={{ padding: "7px 12px", borderRadius: 2, border: `1px solid ${C.border}`, background: "none", color: C.muted, cursor: "pointer", fontSize: 11 }}>
+                  キャンセル
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Gap detail */}
+        {tab === "gaps" && selectedGap && (
+          <div style={{ maxWidth: 640 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 20 }}>
+              <Target style={{ width: 18, height: 18, color: C.red, marginTop: 2, flexShrink: 0 }} />
+              <div style={{ flex: 1 }}>
+                <h2 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: "0 0 8px" }}>{selectedGap.title}</h2>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <Badge label={selectedGap.status} color={STATUS_COLORS[selectedGap.status] ?? C.muted} />
+                  <Badge label={selectedGap.severity ?? "medium"} color={SEV_COLORS[selectedGap.severity ?? "medium"]} />
+                </div>
+              </div>
+              {selectedGap.status !== "resolved" && (
+                <button
+                  onClick={() => updateGapMutation.mutate({ projectId, gapId: selectedGap.id, data: { status: "resolved" } })}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 5,
+                    padding: "6px 12px", borderRadius: 2, border: `1px solid ${C.border}`,
+                    background: C.white, color: C.text, cursor: "pointer", fontSize: 11,
+                  }}
+                >
+                  <CheckCircle2 style={{ width: 11, height: 11 }} /> Resolve
+                </button>
+              )}
+            </div>
+
+            {selectedGap.description && (
+              <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.7, marginBottom: 24 }}>{selectedGap.description}</p>
+            )}
+
+            <div>
+              <p style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>RELATED TASKS ({relatedTasks.length})</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {relatedTasks.map(task => (
+                  <div key={task.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: C.white, border: `1px solid ${C.border}`, borderRadius: 2 }}>
+                    <button
+                      onClick={() => updateTaskMutation.mutate({ projectId, taskId: task.id, data: { status: task.status === "done" ? "todo" : "done" } })}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: 0, flexShrink: 0 }}
+                    >
+                      {task.status === "done"
+                        ? <CheckCircle2 style={{ width: 15, height: 15, color: C.green }} />
+                        : <Circle style={{ width: 15, height: 15, color: C.muted }} />}
+                    </button>
+                    <span style={{ fontSize: 12, color: task.status === "done" ? C.muted : C.text, textDecoration: task.status === "done" ? "line-through" : "none" }}>{task.title}</span>
+                    <Badge label={task.status} color={STATUS_COLORS[task.status] ?? C.muted} />
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => { setTab("tasks"); setShowTaskForm(true); }}
+                style={{
+                  display: "flex", alignItems: "center", gap: 5, marginTop: 10,
+                  padding: "6px 12px", borderRadius: 2, border: `1px solid ${C.border}`,
+                  background: "none", color: C.muted, cursor: "pointer", fontSize: 11,
+                }}
+              >
+                <Plus style={{ width: 10, height: 10 }} /> Add Task
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Tasks kanban */}
         {tab === "tasks" && (
-          <div className="grid grid-cols-3 gap-6 max-w-5xl">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, maxWidth: 860 }}>
             {(["todo", "doing", "done"] as const).map(status => {
               const statusTasks = tasks.filter(t => t.status === status);
               return (
-                <Card key={status} className="border-border/50">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                      {status.replace("_", " ")} ({statusTasks.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
+                <div key={status} style={{ background: C.white, border: `1px solid ${C.border}`, borderRadius: 2 }}>
+                  <div style={{ padding: "10px 14px", borderBottom: `1px solid ${C.border}` }}>
+                    <span style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>{status.replace("_", " ")} ({statusTasks.length})</span>
+                  </div>
+                  <div style={{ padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
                     {statusTasks.map(task => (
-                      <div key={task.id} className="p-3 rounded-lg bg-muted/30 border border-border/30 hover:border-border/60 transition-all">
-                        <p className="text-sm font-medium text-foreground">{task.title}</p>
-                        {task.assignee && <p className="text-xs text-muted-foreground mt-1">{task.assignee}</p>}
-                        <div className="flex gap-1 mt-2">
-                          {status !== "done" && (
-                            <Button size="sm" variant="ghost" className="h-6 text-xs px-2" onClick={() => updateTaskMutation.mutate({ projectId, taskId: task.id, data: { status: status === "todo" ? "doing" : "done" } })}>
-                              {status === "todo" ? "→ Doing" : "→ Done"}
-                            </Button>
-                          )}
-                        </div>
+                      <div key={task.id} style={{ padding: "8px 10px", background: C.bg, borderRadius: 2, border: `1px solid ${C.border}` }}>
+                        <p style={{ fontSize: 12, fontWeight: 600, color: C.text, margin: "0 0 6px" }}>{task.title}</p>
+                        {status !== "done" && (
+                          <button
+                            onClick={() => updateTaskMutation.mutate({ projectId, taskId: task.id, data: { status: status === "todo" ? "doing" : "done" } })}
+                            style={{ padding: "3px 8px", borderRadius: 2, border: `1px solid ${C.border}`, background: "none", cursor: "pointer", fontSize: 10, color: C.muted }}
+                          >
+                            → {status === "todo" ? "Doing" : "Done"}
+                          </button>
+                        )}
                       </div>
                     ))}
-                    {statusTasks.length === 0 && <p className="text-xs text-muted-foreground py-4 text-center">No tasks</p>}
-                  </CardContent>
-                </Card>
+                    {statusTasks.length === 0 && <p style={{ fontSize: 11, color: C.muted, textAlign: "center", padding: "12px 0" }}>なし</p>}
+                  </div>
+                </div>
               );
             })}
+          </div>
+        )}
+
+        {/* Empty state for gaps */}
+        {tab === "gaps" && !selectedGap && !showGapForm && openGaps.length > 0 && (
+          <div style={{ height: "60%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.muted }}>
+            <ChevronRight style={{ width: 28, height: 28, marginBottom: 8, opacity: 0.4 }} />
+            <p style={{ fontSize: 13 }}>ギャップを選択してください</p>
+          </div>
+        )}
+
+        {tab === "gaps" && openGaps.length === 0 && closedGaps.length === 0 && !showGapForm && (
+          <div style={{ height: "60%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.muted }}>
+            <Target style={{ width: 36, height: 36, marginBottom: 12, opacity: 0.3 }} />
+            <p style={{ fontSize: 13, marginBottom: 6 }}>知識ギャップを追加</p>
+            <button
+              onClick={() => setShowGapForm(true)}
+              style={{ padding: "7px 16px", borderRadius: 2, border: `1px solid ${C.border}`, background: C.white, cursor: "pointer", fontSize: 12, color: C.text }}
+            >
+              + New Gap
+            </button>
           </div>
         )}
       </div>

@@ -8,6 +8,11 @@ import {
   useListGaps,
   useListTasks,
   useListReviews,
+  useListOutlines,
+  useGetOutline,
+  useCreateOutline,
+  useCreateOutlineBlock,
+  useUpdateOutlineBlock,
   useListArtifactLinks,
   useCreateArtifactLink,
   useDeleteArtifactLink,
@@ -36,8 +41,8 @@ import {
 import "@xyflow/react/dist/style.css";
 import {
   HelpCircle, Lightbulb, Database, Target, CheckCircle2,
-  MessageSquare, X, Plus, Save, Upload, ChevronRight,
-  Link2, Unlink, ArrowRight, Trash2,
+  MessageSquare, X, Plus, Save, ChevronRight,
+  Link2, Unlink, ArrowRight, Trash2, AlignLeft,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────
@@ -85,6 +90,7 @@ const RISK_STATUSES = new Set(["blocked", "rejected", "weakened"]);
 const NODE_META: Record<string, { Icon: React.ComponentType<any>; label: string; accent: string }> = {
   rq:         { Icon: HelpCircle,    label: "Research Q.",  accent: C.blue },
   hypothesis: { Icon: Lightbulb,     label: "Hypothesis",   accent: C.lavender },
+  outline:    { Icon: AlignLeft,     label: "Outline",      accent: C.warm },
   source:     { Icon: Database,      label: "Source",       accent: C.slate },
   gap:        { Icon: Target,        label: "Gap",          accent: C.red },
   task:       { Icon: CheckCircle2,  label: "Task",         accent: C.green },
@@ -110,21 +116,26 @@ function edgeColor(t: string) { return EDGE_COLORS[t] ?? C.warm; }
 // Object type mapping
 const OBJ_TYPE: Record<string, string> = {
   rq: "research_question", hypothesis: "hypothesis", source: "source",
-  gap: "gap", task: "task", review: "review",
+  gap: "gap", task: "task", review: "review", outline: "outline_block",
 };
 const OBJ_TYPE_REV: Record<string, string> = Object.fromEntries(
   Object.entries(OBJ_TYPE).map(([k, v]) => [v, k])
 );
 const ID_PREFIX: Record<string, string> = {
-  rq: "rq", hypothesis: "hyp", source: "src", gap: "gap", task: "task", review: "rev",
+  rq: "rq", hypothesis: "hyp", source: "src", gap: "gap", task: "task", review: "rev", outline: "ol",
 };
 
 const LINK_TYPES_FOR: Record<string, { value: string; label: string }[]> = {
-  "rq→hypothesis":     [{ value: "answers", label: "answers（対応する）" }, { value: "relates_to", label: "relates_to（関連）" }],
-  "hypothesis→gap":    [{ value: "resolves", label: "resolves（解決）" }, { value: "invalidates", label: "invalidates（反論）" }],
-  "source→hypothesis": [{ value: "supports", label: "supports（支持）" }, { value: "invalidates", label: "invalidates（反論）" }, { value: "cites", label: "cites（引用）" }],
-  "gap→task":          [{ value: "resolves", label: "resolves（解決）" }, { value: "relates_to", label: "relates_to（関連）" }],
-  "hypothesis→review": [{ value: "comments_on", label: "comments_on（レビュー対象）" }],
+  "rq→hypothesis":      [{ value: "answers",     label: "answers（対応する）" },  { value: "relates_to",    label: "relates_to（関連）" }],
+  "hypothesis→outline": [{ value: "materializes",label: "materializes（構造化）"}, { value: "relates_to",    label: "relates_to（関連）" }],
+  "hypothesis→gap":     [{ value: "resolves",    label: "resolves（解決）" },    { value: "invalidates",   label: "invalidates（反論）" }],
+  "outline→gap":        [{ value: "relates_to",  label: "relates_to（関連）" },  { value: "resolves",      label: "resolves（解決）" }],
+  "gap→task":           [{ value: "resolves",    label: "resolves（解決）" },    { value: "relates_to",    label: "relates_to（関連）" }],
+  "source→rq":          [{ value: "relates_to",  label: "relates_to（関連）" },  { value: "supports",      label: "supports（支持）" }],
+  "source→hypothesis":  [{ value: "supports",    label: "supports（支持）" },    { value: "invalidates",   label: "invalidates（反論）" }, { value: "cites", label: "cites（引用）" }],
+  "source→gap":         [{ value: "relates_to",  label: "relates_to（関連）" },  { value: "supports",      label: "supports（支持）" }],
+  "hypothesis→review":  [{ value: "comments_on", label: "comments_on（レビュー）"}],
+  "outline→review":     [{ value: "comments_on", label: "comments_on（レビュー）"}],
 };
 const FALLBACK_LINKS = [
   { value: "relates_to",   label: "relates_to（関連）" },
@@ -139,12 +150,29 @@ function getLinkTypes(from: string, to: string) {
 // ─────────────────────────────────────────────────────────
 // Layout
 // ─────────────────────────────────────────────────────────
-const H_GAP = 240, V_GAP = 190;
-const LAYERS: Record<string, number> = { rq: 0, hypothesis: 1, source: 2, gap: 2, task: 3, review: 3 };
-const OFFSETS: Record<string, number>  = { source: -1.3, gap: 1.3, review: 0.9 };
-function cx(count: number, i: number, offset = 0) {
-  return (i - (count - 1) / 2) * H_GAP + offset * H_GAP * 1.5;
+// Vertical spacing between main-column layers
+const V_GAP = 210;
+// Horizontal spacing between sibling nodes in the same layer
+const H_GAP = 250;
+
+// Main column layer order (top → bottom)
+const MAIN_LAYERS: Record<string, number> = {
+  rq:         0,
+  hypothesis: 1,
+  outline:    2,
+  gap:        3,
+  task:       4,
+};
+
+// x-center of the main column (sibling nodes fan out symmetrically)
+function mainCX(count: number, i: number) {
+  return (i - (count - 1) / 2) * H_GAP;
 }
+
+// Source nodes live on the right side, spanning layers 0–3 vertically
+const SOURCE_X  = 4.5 * H_GAP;     // far right
+const REVIEW_X  = SOURCE_X;
+const REVIEW_Y0 = 4.5 * V_GAP;    // below task layer
 
 // ─────────────────────────────────────────────────────────
 // Node component
@@ -236,7 +264,8 @@ const nodeTypes = { hdd: HddNode };
 // Graph builder
 // ─────────────────────────────────────────────────────────
 function buildGraph(
-  rqs: any[], hyps: any[], srcs: any[], gaps: any[], tasks: any[], revs: any[],
+  rqs: any[], hyps: any[], srcs: any[], gaps: any[], tasks: any[],
+  revs: any[], outlineBlocks: any[], outlineId: number | null,
   links: any[], connectSourceId: string | null, connectMode: boolean, highlightId: string | null,
 ) {
   const nodes: Node[] = [];
@@ -244,22 +273,26 @@ function buildGraph(
   const connectedTo = new Set<string>();
   const directEdges = new Set<string>();
 
-  function node(id: string, nodeType: string, label: string, status: string, sub?: string, rawId = 0) {
+  function makeNode(id: string, nodeType: string, label: string, status: string, sub?: string, rawId = 0, extra: any = {}) {
     nodes.push({
       id, type: "hdd",
-      data: { nodeType, label, status, sub: sub ?? null, isRisk: false, isAffected: false, isDimmed: false, isConnectSource: id === connectSourceId, connectMode, rawId } as any,
+      data: { nodeType, label, status, sub: sub ?? null, isRisk: false, isAffected: false, isDimmed: false, isConnectSource: id === connectSourceId, connectMode, rawId, ...extra } as any,
       position: { x: 0, y: 0 },
     });
   }
 
-  rqs .forEach(r => node(`rq-${r.id}`,   "rq",         r.title,     r.status, r.priority,          r.id));
-  hyps.forEach(h => node(`hyp-${h.id}`,  "hypothesis", h.statement, h.status, h.confidenceScore != null ? `${h.confidenceScore}%` : undefined, h.id));
-  srcs.slice(0, 15).forEach(s => node(`src-${s.id}`,  "source",     s.title,  "open",   s.sourceType, s.id));
-  gaps.forEach(g => node(`gap-${g.id}`,  "gap",        g.title,     g.status, g.severity, g.id));
-  tasks.filter(t => t.status !== "done" && t.status !== "cancelled").forEach(t => node(`task-${t.id}`, "task", t.title, t.status, undefined, t.id));
-  revs.filter(r => r.status === "pending" || r.status === "open").forEach(r => node(`rev-${r.id}`, "review", r.title || `Review #${r.id}`, r.status, undefined, r.id));
+  // Main column nodes
+  rqs.forEach(r => makeNode(`rq-${r.id}`,  "rq",         r.title,     r.status,   r.priority, r.id));
+  hyps.forEach(h => makeNode(`hyp-${h.id}`, "hypothesis", h.statement, h.status,   h.confidenceScore != null ? `${h.confidenceScore}%` : undefined, h.id));
+  outlineBlocks.forEach(b => makeNode(`ol-${b.id}`,  "outline",    b.heading || `Section ${b.id}`, b.status ?? "draft", b.keyMessage ?? undefined, b.id, { outlineId }));
+  gaps.forEach(g => makeNode(`gap-${g.id}`, "gap",        g.title,     g.status,   g.severity, g.id));
+  tasks.filter(t => t.status !== "done" && t.status !== "cancelled").forEach(t => makeNode(`task-${t.id}`, "task", t.title, t.status, undefined, t.id));
 
-  // Edges from explicit links
+  // Side nodes (source right, review bottom-right)
+  srcs.slice(0, 14).forEach(s => makeNode(`src-${s.id}`, "source", s.title, "open", s.sourceType, s.id));
+  revs.filter(r => r.status === "pending" || r.status === "open").forEach(r => makeNode(`rev-${r.id}`, "review", r.title || `Review #${r.id}`, r.status, undefined, r.id));
+
+  // ── Explicit link edges ──
   links.forEach(link => {
     const fromType = OBJ_TYPE_REV[link.fromObjectType];
     const toType   = OBJ_TYPE_REV[link.toObjectType];
@@ -288,29 +321,54 @@ function buildGraph(
     }
   });
 
-  // Layout
-  const groups: Record<string, Node[]> = { rq: [], hypothesis: [], source: [], gap: [], task: [], review: [] };
-  nodes.forEach(n => { const t = (n.data as any).nodeType; if (groups[t]) groups[t].push(n); });
-  Object.entries(groups).forEach(([type, grp]) => {
-    grp.forEach((n, i) => { n.position = { x: cx(grp.length, i, OFFSETS[type] ?? 0), y: (LAYERS[type] ?? 0) * V_GAP }; });
+  // ── Layout ──
+  // Group main-column nodes by type
+  const mainGroups: Record<string, Node[]> = {};
+  Object.keys(MAIN_LAYERS).forEach(t => { mainGroups[t] = []; });
+
+  const srcNodes:  Node[] = [];
+  const revNodes:  Node[] = [];
+
+  nodes.forEach(n => {
+    const t = (n.data as any).nodeType as string;
+    if (t in MAIN_LAYERS) mainGroups[t].push(n);
+    else if (t === "source") srcNodes.push(n);
+    else if (t === "review") revNodes.push(n);
   });
 
-  // Dimming
+  // Main column: centered, each layer at its y position
+  Object.entries(mainGroups).forEach(([type, grp]) => {
+    const y = MAIN_LAYERS[type] * V_GAP;
+    grp.forEach((n, i) => { n.position = { x: mainCX(grp.length, i), y }; });
+  });
+
+  // Source nodes: right side, spanning layers 0–3
+  const srcSpanY = 3 * V_GAP;
+  const srcCount = srcNodes.length;
+  srcNodes.forEach((n, i) => {
+    const y = srcCount <= 1 ? srcSpanY / 2 : (i / (srcCount - 1)) * srcSpanY;
+    n.position = { x: SOURCE_X, y };
+  });
+
+  // Review nodes: bottom right, stacked
+  revNodes.forEach((n, i) => { n.position = { x: REVIEW_X, y: REVIEW_Y0 + i * 140 }; });
+
+  // ── Highlight / dimming ──
   if (highlightId) {
     nodes.forEach(n => { (n.data as any).isDimmed = !connectedTo.has(n.id) && n.id !== highlightId; });
     edges.forEach(e => {
-      e.style = { ...e.style, opacity: directEdges.has(e.id) ? 1 : 0.1, strokeWidth: directEdges.has(e.id) ? 2 : 1.5 };
+      e.style = { ...e.style, opacity: directEdges.has(e.id) ? 1 : 0.08, strokeWidth: directEdges.has(e.id) ? 2 : 1.5 };
     });
   }
 
-  // Cascade risk
+  // ── Risk cascade ──
   const riskIds = new Set<string>();
   nodes.forEach(n => { const d = n.data as any; if (RISK_STATUSES.has(d.status)) riskIds.add(n.id); });
   const downstream = new Set<string>();
   edges.forEach(e => { if (riskIds.has(e.source)) downstream.add(e.target); });
   nodes.forEach(n => {
     const d = n.data as any;
-    if (riskIds.has(n.id))       d.isRisk = true;
+    if (riskIds.has(n.id))         d.isRisk = true;
     else if (downstream.has(n.id)) d.isAffected = true;
   });
 
@@ -402,7 +460,7 @@ function Btn({ onClick, children, variant = "primary", disabled = false, style }
 function EditPanel({ node, projectId, onClose, invalidate }: {
   node: Node; projectId: number; onClose: () => void; invalidate: (t: string) => void;
 }) {
-  const d = node.data as HddNodeData;
+  const d = node.data as HddNodeData & { outlineId?: number };
   const { nodeType, rawId } = d;
   const meta = NODE_META[nodeType] ?? NODE_META.rq;
 
@@ -410,13 +468,15 @@ function EditPanel({ node, projectId, onClose, invalidate }: {
     title: d.label ?? "", statement: d.label ?? "",
     status: d.status ?? "open", priority: "",
     description: "", answerSummary: "", confidenceScore: "", rationale: "", severity: d.sub ?? "",
+    heading: d.label ?? "", keyMessage: d.sub ?? "",
   });
   const set = (k: string, v: any) => setForm(f => ({ ...f, [k]: v }));
 
-  const updateRQ   = useUpdateResearchQuestion();
-  const updateHyp  = useUpdateHypothesis();
-  const updateGap  = useUpdateGap();
-  const updateTask = useUpdateTask();
+  const updateRQ      = useUpdateResearchQuestion();
+  const updateHyp     = useUpdateHypothesis();
+  const updateGap     = useUpdateGap();
+  const updateTask    = useUpdateTask();
+  const updateOutline = useUpdateOutlineBlock();
   const [saving, setSaving] = useState(false);
   const [saved,  setSaved]  = useState(false);
 
@@ -429,6 +489,11 @@ function EditPanel({ node, projectId, onClose, invalidate }: {
       } else if (nodeType === "hypothesis") {
         await updateHyp.mutateAsync({ projectId, hypothesisId: rawId, data: { statement: form.statement, status: form.status, confidenceScore: form.confidenceScore ? Number(form.confidenceScore) : null, rationale: form.rationale || null } });
         invalidate("hypothesis");
+      } else if (nodeType === "outline") {
+        if (d.outlineId) {
+          await updateOutline.mutateAsync({ projectId, outlineId: d.outlineId, blockId: rawId, data: { heading: form.heading || null, keyMessage: form.keyMessage || null } });
+          invalidate("outline");
+        }
       } else if (nodeType === "gap") {
         await updateGap.mutateAsync({ projectId, gapId: rawId, data: { title: form.title, status: form.status, severity: form.severity || undefined } });
         invalidate("gap");
@@ -498,6 +563,19 @@ function EditPanel({ node, projectId, onClose, invalidate }: {
           </select>
         </Field>
       </>)}
+      {nodeType === "outline" && (<>
+        <Field label="セクション見出し">
+          <input value={form.heading} onChange={e => set("heading", e.target.value)} style={fld} />
+        </Field>
+        <Field label="キーメッセージ">
+          <textarea rows={3} value={form.keyMessage} onChange={e => set("keyMessage", e.target.value)} style={fld} />
+        </Field>
+        {!d.outlineId && (
+          <p style={{ fontSize: 10, color: C.red, marginTop: -8, marginBottom: 8 }}>
+            ※ アウトラインが存在しないため保存できません。Outlineページで作成してください。
+          </p>
+        )}
+      </>)}
       {nodeType === "task" && (<>
         <Field label="タイトル"><input value={form.title} onChange={e => set("title", e.target.value)} style={fld} /></Field>
         <Field label="ステータス">
@@ -518,19 +596,23 @@ function EditPanel({ node, projectId, onClose, invalidate }: {
 // ─────────────────────────────────────────────────────────
 // Create panel
 // ─────────────────────────────────────────────────────────
-function CreatePanel({ nodeType, projectId, onClose, invalidate }: {
+function CreatePanel({ nodeType, projectId, onClose, invalidate, existingOutlineId }: {
   nodeType: string; projectId: number; onClose: () => void; invalidate: (t: string) => void;
+  existingOutlineId?: number | null;
 }) {
   const meta = NODE_META[nodeType] ?? NODE_META.rq;
-  const createRQ   = useCreateResearchQuestion();
-  const createHyp  = useCreateHypothesis();
-  const createSrc  = useCreateSource();
-  const createGap  = useCreateGap();
-  const createTask = useCreateTask();
+  const createRQ      = useCreateResearchQuestion();
+  const createHyp     = useCreateHypothesis();
+  const createSrc     = useCreateSource();
+  const createGap     = useCreateGap();
+  const createTask    = useCreateTask();
+  const createOutline = useCreateOutline();
+  const createBlock   = useCreateOutlineBlock();
   const [form, setForm] = useState<Record<string, any>>({
     title: "", statement: "", status: "draft", priority: "medium",
     gapType: "evidence", severity: "medium", taskType: "research",
     sourceType: "url", url: "", description: "", bulkUrls: "",
+    heading: "", keyMessage: "",
   });
   const [bulk, setBulk] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -546,6 +628,16 @@ function CreatePanel({ nodeType, projectId, onClose, invalidate }: {
       } else if (nodeType === "hypothesis") {
         await createHyp.mutateAsync({ projectId, data: { statement: form.statement, status: form.status, priority: form.priority } });
         invalidate("hypothesis");
+      } else if (nodeType === "outline") {
+        let outlineId = existingOutlineId;
+        if (!outlineId) {
+          const ol = await createOutline.mutateAsync({ projectId, data: { title: "アウトライン" } });
+          outlineId = ol.id;
+        }
+        if (outlineId) {
+          await createBlock.mutateAsync({ projectId, outlineId, data: { blockType: "section", heading: form.heading || "新しいセクション", keyMessage: form.keyMessage || null } });
+          invalidate("outline");
+        }
       } else if (nodeType === "source") {
         if (bulk) {
           for (const url of form.bulkUrls.split("\n").map((u: string) => u.trim()).filter(Boolean)) {
@@ -563,7 +655,7 @@ function CreatePanel({ nodeType, projectId, onClose, invalidate }: {
         invalidate("task");
       }
       setDone(true);
-      setForm(f => ({ ...f, title: "", statement: "", url: "", description: "", bulkUrls: "" }));
+      setForm(f => ({ ...f, title: "", statement: "", url: "", description: "", bulkUrls: "", heading: "", keyMessage: "" }));
       setTimeout(() => setDone(false), 1800);
     } catch (e) { console.error(e); } finally { setSaving(false); }
   };
@@ -608,6 +700,17 @@ function CreatePanel({ nodeType, projectId, onClose, invalidate }: {
           <select value={form.priority} onChange={e => set("priority", e.target.value)} style={sel}>
             <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
           </select>
+        </Field>
+      </>)}
+      {nodeType === "outline" && (<>
+        <p style={{ fontSize: 11, color: C.muted, marginBottom: 14, lineHeight: 1.7 }}>
+          アウトラインの新しいセクションを追加します。アウトラインがない場合は自動作成します。
+        </p>
+        <Field label="セクション見出し">
+          <input placeholder="例：市場機会の分析" value={form.heading} onChange={e => set("heading", e.target.value)} style={fld} />
+        </Field>
+        <Field label="キーメッセージ">
+          <textarea rows={3} placeholder="例：このセクションで主張すること..." value={form.keyMessage} onChange={e => set("keyMessage", e.target.value)} style={fld} />
         </Field>
       </>)}
       {nodeType === "source" && (<>
@@ -928,6 +1031,14 @@ export default function MapPage() {
   const { data: revs = [] } = useListReviews(pid, opts);
   const { data: links = [] } = useListArtifactLinks(pid, {}, opts);
 
+  // Outline data
+  const { data: outlines = [] } = useListOutlines(pid, opts);
+  const firstOutlineId = outlines[0]?.id ?? null;
+  const { data: outlineData } = useGetOutline(pid, firstOutlineId!, {
+    query: { enabled: !!firstOutlineId }
+  });
+  const outlineBlocks = outlineData?.blocks ?? [];
+
   const [connectMode,    setConnectMode]    = useState(false);
   const [connectSource,  setConnectSource]  = useState<ConnectNode | null>(null);
   const [linkPicker,     setLinkPicker]     = useState<{ from: ConnectNode; to: ConnectNode } | null>(null);
@@ -941,16 +1052,21 @@ export default function MapPage() {
       rq: "research-questions", hypothesis: "hypotheses", source: "sources",
       gap: "gaps", task: "tasks", review: "reviews",
     };
-    const k = map[type]; if (k) qc.invalidateQueries({ queryKey: [`/api/projects/${pid}/${k}`] });
-  }, [qc, pid]);
+    const k = map[type];
+    if (k) qc.invalidateQueries({ queryKey: [`/api/projects/${pid}/${k}`] });
+    if (type === "outline") {
+      qc.invalidateQueries({ queryKey: [`/api/projects/${pid}/outlines`] });
+      if (firstOutlineId) qc.invalidateQueries({ queryKey: [`/api/projects/${pid}/outlines/${firstOutlineId}`] });
+    }
+  }, [qc, pid, firstOutlineId]);
 
   const invalidateLinks = useCallback(() => {
     qc.invalidateQueries({ queryKey: [`/api/projects/${pid}/links`] });
   }, [qc, pid]);
 
   const { nodes, edges } = useMemo(
-    () => buildGraph(rqs, hyps, srcs, gaps, tasks, revs, links, connectSource?.id ?? null, connectMode, highlightedId),
-    [rqs, hyps, srcs, gaps, tasks, revs, links, connectSource, connectMode, highlightedId]
+    () => buildGraph(rqs, hyps, srcs, gaps, tasks, revs, outlineBlocks, firstOutlineId, links, connectSource?.id ?? null, connectMode, highlightedId),
+    [rqs, hyps, srcs, gaps, tasks, revs, outlineBlocks, firstOutlineId, links, connectSource, connectMode, highlightedId]
   );
 
   const onNodeClick = useCallback((_: any, node: Node) => {
@@ -1046,7 +1162,7 @@ export default function MapPage() {
         <EditPanel key={editNode.id} node={editNode} projectId={pid} onClose={() => { setEditNode(null); setHighlightedId(null); }} invalidate={invalidate} />
       )}
       {createType && !connectMode && (
-        <CreatePanel key={createType} nodeType={createType} projectId={pid} onClose={() => setCreateType(null)} invalidate={invalidate} />
+        <CreatePanel key={createType} nodeType={createType} projectId={pid} onClose={() => setCreateType(null)} invalidate={invalidate} existingOutlineId={firstOutlineId} />
       )}
       {selectedEdge && (
         <EdgeBar edge={selectedEdge} projectId={pid} onClose={() => setSelectedEdge(null)} onDeleted={() => { setSelectedEdge(null); invalidateLinks(); }} />

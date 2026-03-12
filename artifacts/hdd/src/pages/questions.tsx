@@ -1,21 +1,52 @@
 import { useState } from "react";
 import { useAppState } from "@/hooks/use-app-state";
 import { useListResearchQuestions, useCreateResearchQuestion, useUpdateResearchQuestion, useDeleteResearchQuestion } from "@workspace/api-client-react";
-import { StatusBadge, PriorityBadge } from "@/components/ui/status-badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Search, HelpCircle, Save, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { motion } from "framer-motion";
+
+const C = {
+  bg: "#f8f6f3", white: "#ffffff", text: "#2d2924", muted: "#8b837a",
+  border: "#e4dfd8", primary: "#362f29", red: "#b94040", amber: "#b07d2e",
+  green: "#3a6b3a",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  open: "#3a6b3a", in_progress: "#b07d2e", answered: "#3a6b3a", blocked: "#b94040",
+};
+
+const PRIORITY_COLORS: Record<string, string> = {
+  high: "#b94040", medium: "#b07d2e", low: "#8b837a",
+};
+
+function Badge({ label, color }: { label: string; color: string }) {
+  return (
+    <span style={{
+      display: "inline-block", padding: "1px 7px", borderRadius: 2,
+      fontSize: 10, fontWeight: 600, letterSpacing: "0.04em",
+      color: color, border: `1px solid ${color}`, background: "transparent",
+      textTransform: "uppercase" as const,
+    }}>
+      {label}
+    </span>
+  );
+}
+
+const fld: React.CSSProperties = {
+  width: "100%", boxSizing: "border-box" as const,
+  background: C.bg, border: `1px solid ${C.border}`, borderRadius: 2,
+  padding: "8px 10px", fontSize: 13, color: C.text,
+  fontFamily: "'Inter','Noto Sans JP',sans-serif", outline: "none",
+};
+
+const sel: React.CSSProperties = { ...fld };
 
 export default function Questions() {
   const { projectId } = useAppState();
   const queryClient = useQueryClient();
   const [selectedRqId, setSelectedRqId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
+  const [editForm, setEditForm] = useState<any>({});
+  const [saving, setSaving] = useState(false);
 
   const { data: rqs = [], isLoading } = useListResearchQuestions(projectId!, {
     query: { enabled: !!projectId }
@@ -26,6 +57,7 @@ export default function Questions() {
       onSuccess: (data) => {
         queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/research-questions`] });
         setSelectedRqId(data.id);
+        setEditForm({ ...data });
       }
     }
   });
@@ -41,6 +73,7 @@ export default function Questions() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/research-questions`] });
         setSelectedRqId(null);
+        setEditForm({});
       }
     }
   });
@@ -50,24 +83,16 @@ export default function Questions() {
   const filteredRqs = rqs.filter(rq => rq.title.toLowerCase().includes(search.toLowerCase()));
   const selectedRq = rqs.find(rq => rq.id === selectedRqId);
 
-  // Form State for editing
-  const [editForm, setEditForm] = useState<any>({});
-  
   const handleSelect = (rq: any) => {
     setSelectedRqId(rq.id);
     setEditForm({ ...rq });
   };
 
-  const handleCreateNew = () => {
-    createMutation.mutate({
-      projectId,
-      data: { title: "New Research Question", priority: "medium", status: "open" }
-    });
-  };
-
-  const handleSave = () => {
-    if (selectedRq) {
-      updateMutation.mutate({
+  const handleSave = async () => {
+    if (!selectedRq) return;
+    setSaving(true);
+    try {
+      await updateMutation.mutateAsync({
         projectId,
         rqId: selectedRq.id,
         data: {
@@ -75,155 +100,169 @@ export default function Questions() {
           description: editForm.description,
           priority: editForm.priority,
           status: editForm.status,
-          answerSummary: editForm.answerSummary
+          answerSummary: editForm.answerSummary,
         }
       });
-    }
+    } finally { setSaving(false); }
   };
 
   return (
-    <div className="h-full flex flex-col md:flex-row">
-      {/* Left Panel: List */}
-      <div className="w-full md:w-1/3 lg:w-2/5 border-r border-border bg-background flex flex-col h-full">
-        <div className="p-4 border-b border-border space-y-4 bg-card/50">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold flex items-center gap-2"><HelpCircle className="w-5 h-5 text-primary" /> Questions</h2>
-            <Button size="sm" onClick={handleCreateNew} disabled={createMutation.isPending}>
-              <Plus className="w-4 h-4 mr-1" /> Add
-            </Button>
+    <div style={{ height: "100%", display: "flex", fontFamily: "'Inter','Noto Sans JP',sans-serif", background: C.bg }}>
+      {/* Left list */}
+      <div style={{ width: 300, minWidth: 260, borderRight: `1px solid ${C.border}`, display: "flex", flexDirection: "column", background: C.white }}>
+        {/* Header */}
+        <div style={{ padding: "16px 16px 12px", borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <HelpCircle style={{ width: 15, height: 15, color: C.muted }} />
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.09em", color: C.text, textTransform: "uppercase" }}>RESEARCH QUESTIONS</span>
+            </div>
+            <button
+              onClick={() => createMutation.mutate({ projectId, data: { title: "New Research Question", priority: "medium", status: "open" } })}
+              disabled={createMutation.isPending}
+              style={{
+                display: "flex", alignItems: "center", gap: 4,
+                padding: "5px 10px", borderRadius: 2, border: `1px solid ${C.border}`,
+                background: C.white, color: C.text, cursor: "pointer", fontSize: 11, fontWeight: 500,
+              }}
+            >
+              <Plus style={{ width: 11, height: 11 }} /> 追加
+            </button>
           </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search questions..." 
-              className="pl-9 bg-background border-border"
+          <div style={{ position: "relative" }}>
+            <Search style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", width: 12, height: 12, color: C.muted }} />
+            <input
+              placeholder="検索..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={e => setSearch(e.target.value)}
+              style={{ ...fld, paddingLeft: 28, fontSize: 12 }}
             />
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {/* List */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">Loading...</div>
-          ) : filteredRqs.map((rq) => (
-            <Card 
-              key={rq.id} 
-              className={`cursor-pointer border transition-all duration-200 hover:shadow-md ${selectedRqId === rq.id ? 'border-primary shadow-sm shadow-primary/10 bg-primary/5' : 'border-border bg-card'}`}
+            <p style={{ padding: "24px 16px", color: C.muted, fontSize: 12, textAlign: "center" }}>読み込み中...</p>
+          ) : filteredRqs.length === 0 ? (
+            <p style={{ padding: "24px 16px", color: C.muted, fontSize: 12, textAlign: "center" }}>見つかりません</p>
+          ) : filteredRqs.map(rq => (
+            <button
+              key={rq.id}
               onClick={() => handleSelect(rq)}
+              style={{
+                display: "block", width: "100%", textAlign: "left",
+                padding: "10px 16px", background: "none", border: "none", cursor: "pointer",
+                borderLeft: selectedRqId === rq.id ? `3px solid ${C.primary}` : "3px solid transparent",
+                borderBottom: `1px solid ${C.border}`,
+                transition: "background 0.1s",
+              }}
             >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <span className="text-xs font-mono text-muted-foreground">{rq.code || `RQ-${rq.id}`}</span>
-                  <StatusBadge status={rq.status} />
-                </div>
-                <h3 className="font-semibold text-foreground text-sm leading-snug">{rq.title}</h3>
-                <div className="mt-3 flex gap-2">
-                  <PriorityBadge priority={rq.priority} />
-                </div>
-              </CardContent>
-            </Card>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                <span style={{ fontSize: 10, color: C.muted, fontFamily: "monospace" }}>{rq.code || `RQ-${rq.id}`}</span>
+                <Badge label={rq.status} color={STATUS_COLORS[rq.status] ?? C.muted} />
+              </div>
+              <p style={{ fontSize: 12, fontWeight: 600, color: C.text, lineHeight: 1.4, margin: "0 0 5px" }}>{rq.title}</p>
+              <Badge label={rq.priority} color={PRIORITY_COLORS[rq.priority] ?? C.muted} />
+            </button>
           ))}
-          {filteredRqs.length === 0 && !isLoading && (
-             <div className="text-center py-12 text-muted-foreground border border-dashed border-border rounded-lg">
-                No questions found.
-             </div>
-          )}
         </div>
       </div>
 
-      {/* Right Panel: Editor */}
-      <div className="flex-1 bg-card/30 flex flex-col h-full overflow-hidden">
+      {/* Right editor */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "32px 40px", background: C.bg }}>
         {selectedRq ? (
-          <motion.div key={selectedRq.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="flex-1 overflow-y-auto p-6 lg:p-10">
-            <div className="max-w-3xl mx-auto space-y-8">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="px-2 py-1 bg-muted rounded text-xs font-mono text-muted-foreground">{selectedRq.code || `RQ-${selectedRq.id}`}</span>
-                  <StatusBadge status={editForm.status || selectedRq.status} />
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" className="text-red-400 hover:text-red-300 hover:bg-red-400/10 border-red-400/20"
-                    onClick={() => {
-                      if(confirm("Delete this question?")) deleteMutation.mutate({ projectId, rqId: selectedRq.id });
-                    }}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                  <Button size="sm" onClick={handleSave} disabled={updateMutation.isPending} className="bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-                    <Save className="w-4 h-4 mr-2" /> Save Changes
-                  </Button>
-                </div>
+          <div style={{ maxWidth: 680, margin: "0 auto" }}>
+            {/* Toolbar */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 10, color: C.muted, fontFamily: "monospace", background: C.white, border: `1px solid ${C.border}`, borderRadius: 2, padding: "2px 7px" }}>
+                  {selectedRq.code || `RQ-${selectedRq.id}`}
+                </span>
+                <Badge label={editForm.status ?? selectedRq.status} color={STATUS_COLORS[editForm.status ?? selectedRq.status] ?? C.muted} />
               </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">Question Title</label>
-                  <Input 
-                    value={editForm.title || ""} 
-                    onChange={e => setEditForm({...editForm, title: e.target.value})}
-                    className="text-lg font-semibold py-6 bg-background"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">Status</label>
-                    <Select value={editForm.status} onValueChange={v => setEditForm({...editForm, status: v})}>
-                      <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="open">Open</SelectItem>
-                        <SelectItem value="in_progress">In Progress</SelectItem>
-                        <SelectItem value="answered">Answered</SelectItem>
-                        <SelectItem value="blocked">Blocked</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">Priority</label>
-                    <Select value={editForm.priority} onValueChange={v => setEditForm({...editForm, priority: v})}>
-                      <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="low">Low</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 block">Description & Context</label>
-                  <Textarea 
-                    value={editForm.description || ""} 
-                    onChange={e => setEditForm({...editForm, description: e.target.value})}
-                    className="min-h-[120px] bg-background resize-none"
-                    placeholder="Provide context on why this question is important..."
-                  />
-                </div>
-
-                {editForm.status === 'answered' && (
-                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
-                    <label className="text-xs font-bold text-emerald-500 uppercase tracking-wider mb-2 block flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4" /> Answer Summary
-                    </label>
-                    <Textarea 
-                      value={editForm.answerSummary || ""} 
-                      onChange={e => setEditForm({...editForm, answerSummary: e.target.value})}
-                      className="min-h-[160px] bg-emerald-500/5 border-emerald-500/30 text-emerald-50 focus-visible:ring-emerald-500/30"
-                      placeholder="Summarize the final answer to this research question..."
-                    />
-                  </motion.div>
-                )}
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => { if (confirm("削除しますか？")) deleteMutation.mutate({ projectId, rqId: selectedRq.id }); }}
+                  style={{ padding: "6px 10px", borderRadius: 2, border: `1px solid ${C.border}`, background: C.white, cursor: "pointer", color: C.red }}
+                >
+                  <Trash2 style={{ width: 13, height: 13 }} />
+                </button>
+                <button
+                  onClick={handleSave}
+                  disabled={saving}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 6,
+                    padding: "6px 14px", borderRadius: 2, border: "none",
+                    background: C.primary, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 500,
+                  }}
+                >
+                  <Save style={{ width: 12, height: 12 }} />
+                  {saving ? "保存中..." : "保存"}
+                </button>
               </div>
             </div>
-          </motion.div>
+
+            {/* Fields */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Question Title</label>
+                <input
+                  value={editForm.title ?? ""}
+                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
+                  style={{ ...fld, fontSize: 15, fontWeight: 600, padding: "10px 12px" }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                <div>
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Status</label>
+                  <select value={editForm.status ?? ""} onChange={e => setEditForm({ ...editForm, status: e.target.value })} style={sel}>
+                    <option value="open">Open</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="answered">Answered</option>
+                    <option value="blocked">Blocked</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Priority</label>
+                  <select value={editForm.priority ?? ""} onChange={e => setEditForm({ ...editForm, priority: e.target.value })} style={sel}>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Description &amp; Context</label>
+                <textarea
+                  rows={4}
+                  value={editForm.description ?? ""}
+                  onChange={e => setEditForm({ ...editForm, description: e.target.value })}
+                  placeholder="なぜこのリサーチクエスチョンが重要か..."
+                  style={{ ...fld, resize: "vertical" as const }}
+                />
+              </div>
+
+              {editForm.status === "answered" && (
+                <div>
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.green, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Answer Summary</label>
+                  <textarea
+                    rows={5}
+                    value={editForm.answerSummary ?? ""}
+                    onChange={e => setEditForm({ ...editForm, answerSummary: e.target.value })}
+                    placeholder="このRQへの最終的な回答をまとめる..."
+                    style={{ ...fld, resize: "vertical" as const, borderColor: C.green }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground flex-col gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center border border-border">
-              <HelpCircle className="w-8 h-8 opacity-50" />
-            </div>
-            <p>Select a question to view details</p>
+          <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.muted }}>
+            <HelpCircle style={{ width: 36, height: 36, marginBottom: 12, opacity: 0.35 }} />
+            <p style={{ fontSize: 13 }}>質問を選択してください</p>
           </div>
         )}
       </div>

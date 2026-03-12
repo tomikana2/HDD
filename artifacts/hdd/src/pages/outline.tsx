@@ -1,22 +1,37 @@
 import { useState } from "react";
 import { useAppState } from "@/hooks/use-app-state";
 import { useListOutlines, useCreateOutline, useGetOutline, useCreateOutlineBlock, useUpdateOutlineBlock, useDeleteOutlineBlock } from "@workspace/api-client-react";
-import { Button } from "@/components/ui/button";
-import { AlignLeft, Plus, ChevronRight, FileText, AlertTriangle, Save, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlignLeft, Plus, AlertTriangle, Save, Trash2, FileText } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { StatusBadge } from "@/components/ui/status-badge";
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+const C = {
+  bg: "#f8f6f3", white: "#ffffff", text: "#2d2924", muted: "#8b837a",
+  border: "#e4dfd8", primary: "#362f29", red: "#b94040", amber: "#b07d2e",
+  green: "#3a6b3a",
+};
+
+const STRENGTH_COLORS: Record<string, string> = {
+  strong: C.green, moderate: C.amber, weak: "#c07430", missing: C.red,
+};
+
+const fld: React.CSSProperties = {
+  width: "100%", boxSizing: "border-box" as const,
+  background: C.bg, border: `1px solid ${C.border}`, borderRadius: 2,
+  padding: "8px 10px", fontSize: 13, color: C.text,
+  fontFamily: "'Inter','Noto Sans JP',sans-serif", outline: "none",
+};
+
+const sel: React.CSSProperties = { ...fld };
 
 export default function Outline() {
   const { projectId } = useAppState();
   const queryClient = useQueryClient();
   const [selectedBlockId, setSelectedBlockId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState<any>({});
+  const [saving, setSaving] = useState(false);
 
-  // For MVP, just grab the first outline for the project, or create one if none exists.
   const { data: outlines = [] } = useListOutlines(projectId!, { query: { enabled: !!projectId } });
   const activeOutline = outlines[0];
 
@@ -37,33 +52,37 @@ export default function Outline() {
   });
 
   const deleteBlockMutation = useDeleteOutlineBlock({
-    mutation: { onSuccess: () => {
-      setSelectedBlockId(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/outlines/${activeOutline?.id}`] });
-    }}
+    mutation: {
+      onSuccess: () => {
+        setSelectedBlockId(null);
+        queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/outlines/${activeOutline?.id}`] });
+      }
+    }
   });
-
-  const [editForm, setEditForm] = useState<any>({});
 
   if (!projectId) return null;
 
   if (outlines.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 bg-background text-center space-y-4">
-        <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center">
-          <AlignLeft className="w-8 h-8 text-muted-foreground" />
+      <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: C.bg, fontFamily: "'Inter','Noto Sans JP',sans-serif", textAlign: "center", padding: 32 }}>
+        <div style={{ width: 56, height: 56, borderRadius: "50%", background: C.white, border: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+          <AlignLeft style={{ width: 24, height: 24, color: C.muted }} />
         </div>
-        <h2 className="text-2xl font-bold text-foreground">Story Outline</h2>
-        <p className="text-muted-foreground max-w-md">The outline is the backbone of your deliverable. Create one to start structuring your narrative.</p>
-        <Button onClick={() => createOutlineMutation.mutate({ projectId, data: { title: "Main Story Outline", description: "" } })}>
-          Create Outline
-        </Button>
+        <h2 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: "0 0 8px" }}>Story Outline</h2>
+        <p style={{ fontSize: 13, color: C.muted, maxWidth: 400, lineHeight: 1.7, marginBottom: 20 }}>
+          アウトラインはデリバラブルの骨格です。ナラティブ構造を作成しましょう。
+        </p>
+        <button
+          onClick={() => createOutlineMutation.mutate({ projectId, data: { title: "Main Story Outline", description: "" } })}
+          style={{ padding: "8px 20px", borderRadius: 2, border: "none", background: C.primary, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 500 }}
+        >
+          アウトライン作成
+        </button>
       </div>
     );
   }
 
-  const blocks = outlineData?.blocks || [];
-  // Simple flat sort for MVP instead of true recursive tree rendering
+  const blocks = outlineData?.blocks ?? [];
   const sortedBlocks = [...blocks].sort((a, b) => a.sortOrder - b.sortOrder);
   const selectedBlock = blocks.find(b => b.id === selectedBlockId);
 
@@ -72,9 +91,11 @@ export default function Outline() {
     setEditForm({ ...block });
   };
 
-  const handleSave = () => {
-    if (selectedBlock) {
-      updateBlockMutation.mutate({
+  const handleSave = async () => {
+    if (!selectedBlock) return;
+    setSaving(true);
+    try {
+      await updateBlockMutation.mutateAsync({
         projectId,
         outlineId: activeOutline.id,
         blockId: selectedBlock.id,
@@ -83,161 +104,174 @@ export default function Outline() {
           keyMessage: editForm.keyMessage,
           bodyMd: editForm.bodyMd,
           blockType: editForm.blockType,
-          evidenceStrength: editForm.evidenceStrength
+          evidenceStrength: editForm.evidenceStrength,
         }
       });
-    }
+    } finally { setSaving(false); }
   };
 
   const handleAddBlock = () => {
     createBlockMutation.mutate({
       projectId,
       outlineId: activeOutline.id,
-      data: {
-        blockType: "section",
-        sortOrder: blocks.length * 10,
-        heading: "New Section"
-      }
+      data: { blockType: "section", sortOrder: blocks.length * 10, heading: "New Section" }
     });
   };
 
-  const strengthColors: Record<string, string> = {
-    strong: "bg-emerald-500",
-    moderate: "bg-amber-500",
-    weak: "bg-orange-500",
-    missing: "bg-red-500",
-  };
-
   return (
-    <div className="h-full flex flex-col bg-background">
-      <div className="h-14 px-6 border-b border-border bg-card flex justify-between items-center">
-        <div className="flex items-center gap-3">
-          <AlignLeft className="w-5 h-5 text-indigo-400" />
-          <h1 className="font-bold text-foreground tracking-tight">{activeOutline.title}</h1>
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", fontFamily: "'Inter','Noto Sans JP',sans-serif", background: C.bg }}>
+      {/* Top bar */}
+      <div style={{ padding: "12px 20px", borderBottom: `1px solid ${C.border}`, background: C.white, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <AlignLeft style={{ width: 13, height: 13, color: C.muted }} />
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: C.text }}>{activeOutline.title}</span>
         </div>
-        <Button size="sm" onClick={handleAddBlock} className="h-8">
-          <Plus className="w-4 h-4 mr-1" /> Add Block
-        </Button>
+        <button
+          onClick={handleAddBlock}
+          style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 11px", borderRadius: 2, border: `1px solid ${C.border}`, background: C.white, color: C.text, cursor: "pointer", fontSize: 11, fontWeight: 500 }}
+        >
+          <Plus style={{ width: 11, height: 11 }} /> Add Block
+        </button>
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left: Tree View */}
-        <div className="w-1/3 border-r border-border bg-card/30 overflow-y-auto p-4 space-y-2">
-          {sortedBlocks.map((block) => (
-            <div 
+      <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+        {/* Left: tree */}
+        <div style={{ width: 280, minWidth: 240, borderRight: `1px solid ${C.border}`, overflowY: "auto", background: C.white, padding: "8px 0" }}>
+          {isLoading ? (
+            <p style={{ padding: 16, color: C.muted, fontSize: 12, textAlign: "center" }}>読み込み中...</p>
+          ) : sortedBlocks.map(block => (
+            <button
               key={block.id}
               onClick={() => handleSelect(block)}
-              className={`p-3 rounded-lg border cursor-pointer transition-all ${selectedBlockId === block.id ? 'bg-primary/10 border-primary shadow-sm' : 'bg-background border-border hover:border-primary/30'}`}
+              style={{
+                display: "block", width: "100%", textAlign: "left",
+                padding: "10px 14px", background: "none", border: "none", cursor: "pointer",
+                borderLeft: selectedBlockId === block.id ? `3px solid ${C.primary}` : "3px solid transparent",
+                borderBottom: `1px solid ${C.border}`,
+              }}
             >
-              <div className="flex items-center justify-between mb-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground bg-muted px-1.5 rounded-sm">{block.blockType}</span>
-                  {block.syncState === 'drifted' && <AlertTriangle className="w-3.5 h-3.5 text-red-500" />}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: C.muted, background: C.bg, padding: "1px 5px", borderRadius: 2 }}>{block.blockType}</span>
+                  {block.syncState === "drifted" && <AlertTriangle style={{ width: 11, height: 11, color: C.red }} />}
                 </div>
-                <div className={`w-2 h-2 rounded-full ${strengthColors[block.evidenceStrength]}`} title={`Evidence: ${block.evidenceStrength}`} />
+                {block.evidenceStrength && (
+                  <div style={{ width: 7, height: 7, borderRadius: "50%", background: STRENGTH_COLORS[block.evidenceStrength] ?? C.muted, flexShrink: 0 }} title={`Evidence: ${block.evidenceStrength}`} />
+                )}
               </div>
-              <p className={`font-medium text-sm truncate ${selectedBlockId === block.id ? 'text-primary' : 'text-foreground'}`}>
+              <p style={{ fontSize: 12, fontWeight: 600, color: selectedBlockId === block.id ? C.primary : C.text, margin: "0 0 3px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {block.heading || "Untitled"}
               </p>
               {block.keyMessage && (
-                <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{block.keyMessage}</p>
+                <p style={{ fontSize: 10, color: C.muted, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{block.keyMessage}</p>
               )}
-            </div>
+            </button>
           ))}
           {sortedBlocks.length === 0 && !isLoading && (
-            <div className="text-center py-8 text-muted-foreground text-sm border border-dashed rounded-lg">No blocks yet.</div>
+            <p style={{ padding: 24, color: C.muted, fontSize: 12, textAlign: "center", borderWidth: 1, borderStyle: "dashed", borderColor: C.border, margin: 14, borderRadius: 2 }}>ブロックなし</p>
           )}
         </div>
 
-        {/* Right: Editor */}
-        <div className="flex-1 bg-background overflow-y-auto">
+        {/* Right: editor */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "28px 36px", background: C.bg }}>
           {selectedBlock ? (
-            <div className="max-w-4xl mx-auto p-8 space-y-8">
-              <div className="flex items-center justify-between pb-4 border-b border-border">
-                <div className="flex items-center gap-3">
-                  <Select value={editForm.blockType} onValueChange={v => setEditForm({...editForm, blockType: v})}>
-                    <SelectTrigger className="w-[120px] h-8 text-xs bg-muted border-none"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="chapter">Chapter</SelectItem>
-                      <SelectItem value="section">Section</SelectItem>
-                      <SelectItem value="point">Point</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {selectedBlock.syncState === 'drifted' && (
-                    <StatusBadge status="drifted" className="bg-red-500/10 text-red-500 border-red-500/20" />
+            <div style={{ maxWidth: 860, margin: "0 auto" }}>
+              {/* Toolbar */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: `1px solid ${C.border}`, marginBottom: 24 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <select
+                    value={editForm.blockType ?? "section"}
+                    onChange={e => setEditForm({ ...editForm, blockType: e.target.value })}
+                    style={{ ...sel, width: 110, padding: "4px 8px", fontSize: 11 }}
+                  >
+                    <option value="chapter">Chapter</option>
+                    <option value="section">Section</option>
+                    <option value="point">Point</option>
+                  </select>
+                  {selectedBlock.syncState === "drifted" && (
+                    <span style={{ fontSize: 10, color: C.red, fontWeight: 600, border: `1px solid ${C.red}`, padding: "1px 6px", borderRadius: 2 }}>DRIFTED</span>
                   )}
                 </div>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
-                    onClick={() => { if(confirm("Delete block?")) deleteBlockMutation.mutate({ projectId, outlineId: activeOutline.id, blockId: selectedBlock.id }); }}
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    onClick={() => { if (confirm("Delete this block?")) deleteBlockMutation.mutate({ projectId, outlineId: activeOutline.id, blockId: selectedBlock.id }); }}
+                    style={{ padding: "5px 9px", borderRadius: 2, border: `1px solid ${C.border}`, background: "none", cursor: "pointer", color: C.red }}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                  <Button size="sm" onClick={handleSave} disabled={updateBlockMutation.isPending} className="bg-primary text-primary-foreground">
-                    <Save className="w-4 h-4 mr-2" /> Save
-                  </Button>
+                    <Trash2 style={{ width: 12, height: 12 }} />
+                  </button>
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 2, border: "none", background: C.primary, color: "#fff", cursor: "pointer", fontSize: 11 }}
+                  >
+                    <Save style={{ width: 11, height: 11 }} />
+                    {saving ? "保存中..." : "保存"}
+                  </button>
                 </div>
               </div>
 
-              <div className="space-y-6">
+              {/* Fields */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Heading</label>
-                  <Input 
-                    value={editForm.heading || ""} 
-                    onChange={e => setEditForm({...editForm, heading: e.target.value})}
-                    className="text-xl font-bold bg-transparent border-x-0 border-t-0 border-b-border rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary"
-                    placeholder="Enter heading..."
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Heading</label>
+                  <input
+                    value={editForm.heading ?? ""}
+                    onChange={e => setEditForm({ ...editForm, heading: e.target.value })}
+                    placeholder="見出し..."
+                    style={{ ...fld, fontSize: 18, fontWeight: 700 }}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 flex justify-between">
-                    Key Message / Claim
-                    <span className="text-[10px] text-primary bg-primary/10 px-2 rounded-full normal-case">Directly translates to slide takeaway</span>
-                  </label>
-                  <Textarea 
-                    value={editForm.keyMessage || ""} 
-                    onChange={e => setEditForm({...editForm, keyMessage: e.target.value})}
-                    className="text-base font-medium resize-none bg-card border-border/50 min-h-[80px]"
-                    placeholder="What is the single most important takeaway from this block?"
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                    <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase" }}>Key Message / Claim</label>
+                    <span style={{ fontSize: 9, color: C.primary, background: "#f0ede8", padding: "1px 7px", borderRadius: 10 }}>スライドのテイクアウェイに直結</span>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={editForm.keyMessage ?? ""}
+                    onChange={e => setEditForm({ ...editForm, keyMessage: e.target.value })}
+                    placeholder="このブロックで最も重要な主張は？"
+                    style={{ ...fld, resize: "vertical" as const, fontWeight: 600 }}
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-6 p-4 rounded-lg border border-border/50 bg-card/30">
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, padding: 16, background: C.white, border: `1px solid ${C.border}`, borderRadius: 2 }}>
                   <div>
-                     <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Evidence Strength</label>
-                     <Select value={editForm.evidenceStrength} onValueChange={v => setEditForm({...editForm, evidenceStrength: v})}>
-                        <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="strong">Strong (Primary data)</SelectItem>
-                          <SelectItem value="moderate">Moderate (Secondary)</SelectItem>
-                          <SelectItem value="weak">Weak (Anecdotal)</SelectItem>
-                          <SelectItem value="missing">Missing</SelectItem>
-                        </SelectContent>
-                      </Select>
+                    <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Evidence Strength</label>
+                    <select value={editForm.evidenceStrength ?? "moderate"} onChange={e => setEditForm({ ...editForm, evidenceStrength: e.target.value })} style={sel}>
+                      <option value="strong">Strong (Primary data)</option>
+                      <option value="moderate">Moderate (Secondary)</option>
+                      <option value="weak">Weak (Anecdotal)</option>
+                      <option value="missing">Missing</option>
+                    </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Body Content (Markdown)</label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-[400px]">
-                    <Textarea 
-                      value={editForm.bodyMd || ""} 
-                      onChange={e => setEditForm({...editForm, bodyMd: e.target.value})}
-                      className="h-full resize-none font-mono text-sm bg-card border-border"
-                      placeholder="Write the detailed content here..."
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 8 }}>Body Content (Markdown)</label>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, height: 420 }}>
+                    <textarea
+                      value={editForm.bodyMd ?? ""}
+                      onChange={e => setEditForm({ ...editForm, bodyMd: e.target.value })}
+                      placeholder="マークダウンで詳細コンテンツを記述..."
+                      style={{ ...fld, height: "100%", resize: "none", fontFamily: "monospace", fontSize: 12 }}
                     />
-                    <div className="h-full border border-border rounded-md p-4 overflow-y-auto bg-background/50 prose prose-invert prose-sm max-w-none">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{editForm.bodyMd || "*Preview will appear here*"}</ReactMarkdown>
+                    <div style={{
+                      height: "100%", overflowY: "auto",
+                      background: C.white, border: `1px solid ${C.border}`, borderRadius: 2,
+                      padding: "14px 18px", fontSize: 13, color: C.text, lineHeight: 1.7,
+                    }}>
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{editForm.bodyMd || "*プレビューはここに表示されます*"}</ReactMarkdown>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-4">
-              <FileText className="w-12 h-12 opacity-20" />
-              <p>Select a block from the outline to edit</p>
+            <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.muted }}>
+              <FileText style={{ width: 36, height: 36, marginBottom: 12, opacity: 0.3 }} />
+              <p style={{ fontSize: 13 }}>ブロックを選択して編集</p>
             </div>
           )}
         </div>

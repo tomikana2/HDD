@@ -1,20 +1,29 @@
 import { useState } from "react";
 import { useAppState } from "@/hooks/use-app-state";
 import { useListSlideDecks, useCreateSlideDeck, useGetSlideDeck, useCreateSlide, useUpdateSlide, useDeleteSlide } from "@workspace/api-client-react";
-import { Presentation, Plus, Download, Save, LayoutTemplate, Trash2, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Presentation, Plus, Save, LayoutTemplate, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { toast } from "@/hooks/use-toast";
+
+const C = {
+  bg: "#f8f6f3", white: "#ffffff", text: "#2d2924", muted: "#8b837a",
+  border: "#e4dfd8", primary: "#362f29", red: "#b94040",
+};
+
+const fld: React.CSSProperties = {
+  width: "100%", boxSizing: "border-box" as const,
+  background: C.bg, border: `1px solid ${C.border}`, borderRadius: 2,
+  padding: "8px 10px", fontSize: 13, color: C.text,
+  fontFamily: "'Inter','Noto Sans JP',sans-serif", outline: "none",
+};
+
+const sel: React.CSSProperties = { ...fld };
 
 export default function Slides() {
   const { projectId } = useAppState();
   const queryClient = useQueryClient();
   const [selectedSlideId, setSelectedSlideId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState<any>({});
+  const [saving, setSaving] = useState(false);
 
   const { data: decks = [] } = useListSlideDecks(projectId!, { query: { enabled: !!projectId } });
   const activeDeck = decks[0];
@@ -34,32 +43,37 @@ export default function Slides() {
   const updateSlideMutation = useUpdateSlide({
     mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/slide-decks/${activeDeck?.id}`] }) }
   });
-  
-  const deleteSlideMutation = useDeleteSlide({
-    mutation: { onSuccess: () => {
-      setSelectedSlideId(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/slide-decks/${activeDeck?.id}`] });
-    }}
-  });
 
-  const [editForm, setEditForm] = useState<any>({});
+  const deleteSlideMutation = useDeleteSlide({
+    mutation: {
+      onSuccess: () => {
+        setSelectedSlideId(null);
+        queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/slide-decks/${activeDeck?.id}`] });
+      }
+    }
+  });
 
   if (!projectId) return null;
 
   if (decks.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 bg-background">
-        <Presentation className="w-16 h-16 text-muted-foreground mb-4 opacity-50" />
-        <h2 className="text-2xl font-bold mb-2">No Slide Decks</h2>
-        <p className="text-muted-foreground mb-6">Create a slide deck to start translating your outline into a presentation.</p>
-        <Button onClick={() => createDeckMutation.mutate({ projectId, data: { title: "Main Pitch Deck" } })}>
-          Create Deck
-        </Button>
+      <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: C.bg, fontFamily: "'Inter','Noto Sans JP',sans-serif", textAlign: "center", padding: 32 }}>
+        <Presentation style={{ width: 48, height: 48, color: C.muted, marginBottom: 16, opacity: 0.5 }} />
+        <h2 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: "0 0 8px" }}>スライドデッキなし</h2>
+        <p style={{ fontSize: 13, color: C.muted, maxWidth: 360, lineHeight: 1.7, marginBottom: 20 }}>
+          スライドデッキを作成してアウトラインをプレゼンテーションに変換します。
+        </p>
+        <button
+          onClick={() => createDeckMutation.mutate({ projectId, data: { title: "Main Pitch Deck" } })}
+          style={{ padding: "8px 20px", borderRadius: 2, border: "none", background: C.primary, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 500 }}
+        >
+          デッキ作成
+        </button>
       </div>
     );
   }
 
-  const slides = deckData?.slides || [];
+  const slides = deckData?.slides ?? [];
   const sortedSlides = [...slides].sort((a, b) => a.slideNo - b.slideNo);
   const selectedSlide = slides.find(s => s.id === selectedSlideId);
 
@@ -68,9 +82,11 @@ export default function Slides() {
     setEditForm({ ...slide });
   };
 
-  const handleSave = () => {
-    if (selectedSlide) {
-      updateSlideMutation.mutate({
+  const handleSave = async () => {
+    if (!selectedSlide) return;
+    setSaving(true);
+    try {
+      await updateSlideMutation.mutateAsync({
         projectId,
         deckId: activeDeck.id,
         slideId: selectedSlide.id,
@@ -79,10 +95,10 @@ export default function Slides() {
           takeaway: editForm.takeaway,
           layoutType: editForm.layoutType,
           bodyContent: editForm.bodyContent,
-          speakerNotes: editForm.speakerNotes
+          speakerNotes: editForm.speakerNotes,
         }
       });
-    }
+    } finally { setSaving(false); }
   };
 
   const handleAddSlide = () => {
@@ -90,162 +106,177 @@ export default function Slides() {
     createSlideMutation.mutate({
       projectId,
       deckId: activeDeck.id,
-      data: {
-        slideNo: nextNo,
-        layoutType: "one_column",
-        title: `Slide ${nextNo}`
-      }
+      data: { slideNo: nextNo, layoutType: "one_column", title: `Slide ${nextNo}` }
     });
   };
 
   return (
-    <div className="h-full flex flex-col bg-background">
-      <div className="h-14 px-6 border-b border-border bg-card flex justify-between items-center shadow-sm z-10 relative">
-        <div className="flex items-center gap-3">
-          <Presentation className="w-5 h-5 text-indigo-400" />
-          <h1 className="font-bold text-foreground tracking-tight">{activeDeck.title}</h1>
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", fontFamily: "'Inter','Noto Sans JP',sans-serif", background: C.bg }}>
+      {/* Top bar */}
+      <div style={{ padding: "12px 20px", borderBottom: `1px solid ${C.border}`, background: C.white, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Presentation style={{ width: 13, height: 13, color: C.muted }} />
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: C.text }}>{activeDeck.title}</span>
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" className="h-8 border-border" onClick={() => toast({title: "Exporting...", description: "PPTX generation started."})}>
-            <Download className="w-4 h-4 mr-2" /> Export PPTX
-          </Button>
-          <Button size="sm" onClick={handleAddSlide} className="h-8 shadow-md shadow-primary/20">
-            <Plus className="w-4 h-4 mr-1" /> Add Slide
-          </Button>
-        </div>
+        <button
+          onClick={handleAddSlide}
+          style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 11px", borderRadius: 2, border: `1px solid ${C.border}`, background: C.white, color: C.text, cursor: "pointer", fontSize: 11, fontWeight: 500 }}
+        >
+          <Plus style={{ width: 11, height: 11 }} /> Add Slide
+        </button>
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left: Thumbnails */}
-        <div className="w-48 xl:w-64 border-r border-border bg-card/50 overflow-y-auto p-4 space-y-4">
-          {sortedSlides.map((slide) => (
-            <div 
+      <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+        {/* Thumbnails */}
+        <div style={{ width: 180, minWidth: 160, borderRight: `1px solid ${C.border}`, overflowY: "auto", padding: 12, background: C.white }}>
+          {isLoading ? (
+            <p style={{ color: C.muted, fontSize: 11, textAlign: "center" }}>読み込み中...</p>
+          ) : sortedSlides.map(slide => (
+            <div
               key={slide.id}
               onClick={() => handleSelect(slide)}
-              className={`cursor-pointer group ${selectedSlideId === slide.id ? 'opacity-100' : 'opacity-70 hover:opacity-100'}`}
+              style={{ marginBottom: 14, cursor: "pointer", opacity: selectedSlideId === slide.id ? 1 : 0.65 }}
             >
-              <div className="text-[10px] font-mono font-bold text-muted-foreground mb-1 ml-1 flex justify-between items-center">
-                <span>{String(slide.slideNo).padStart(2, '0')}</span>
-                {slide.syncState === 'drifted' && <span className="w-2 h-2 rounded-full bg-red-500" />}
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
+                <span style={{ fontSize: 9, fontFamily: "monospace", color: C.muted, fontWeight: 700 }}>{String(slide.slideNo).padStart(2, "0")}</span>
+                {slide.syncState === "drifted" && <div style={{ width: 6, height: 6, borderRadius: "50%", background: C.red }} />}
               </div>
-              <div className={`aspect-video rounded-md border-2 bg-background p-2 overflow-hidden flex flex-col transition-all ${selectedSlideId === slide.id ? 'border-primary shadow-lg shadow-primary/20' : 'border-border'}`}>
-                <div className="text-[8px] font-bold leading-tight mb-1 truncate">{slide.takeaway || "No takeaway"}</div>
-                <div className="flex-1 bg-muted rounded-sm border border-border/50 p-1">
-                  <div className="h-1.5 w-1/2 bg-muted-foreground/30 rounded-full mb-1" />
-                  <div className="h-1 w-full bg-muted-foreground/20 rounded-full mb-0.5" />
-                  <div className="h-1 w-3/4 bg-muted-foreground/20 rounded-full" />
+              <div style={{
+                aspectRatio: "16/9", border: `2px solid ${selectedSlideId === slide.id ? C.primary : C.border}`,
+                borderRadius: 2, background: C.bg, padding: 6, overflow: "hidden", display: "flex", flexDirection: "column",
+                boxShadow: selectedSlideId === slide.id ? "0 2px 8px rgba(44,40,36,0.1)" : "none",
+              }}>
+                <div style={{ fontSize: 7, fontWeight: 700, lineHeight: 1.3, marginBottom: 4, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as any }}>
+                  {slide.takeaway || "No takeaway"}
+                </div>
+                <div style={{ flex: 1, background: C.white, borderRadius: 1, border: `1px solid ${C.border}`, padding: 3 }}>
+                  <div style={{ height: 4, width: "60%", background: C.border, borderRadius: 1, marginBottom: 2 }} />
+                  <div style={{ height: 3, width: "100%", background: "#ede9e3", borderRadius: 1, marginBottom: 1 }} />
+                  <div style={{ height: 3, width: "80%", background: "#ede9e3", borderRadius: 1 }} />
                 </div>
               </div>
             </div>
           ))}
+          {sortedSlides.length === 0 && !isLoading && (
+            <p style={{ color: C.muted, fontSize: 11, textAlign: "center", padding: "20px 0" }}>スライドなし</p>
+          )}
         </div>
 
-        {/* Middle: Editor */}
-        <div className="flex-1 flex flex-col min-w-0 border-r border-border">
+        {/* Editor */}
+        <div style={{ flex: 1, borderRight: `1px solid ${C.border}`, overflowY: "auto", padding: "24px 32px", background: C.bg, minWidth: 0 }}>
           {selectedSlide ? (
-            <div className="flex-1 overflow-y-auto p-6 lg:p-8 space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-border">
-                <div className="flex items-center gap-3">
-                  <LayoutTemplate className="w-5 h-5 text-muted-foreground" />
-                  <Select value={editForm.layoutType} onValueChange={v => setEditForm({...editForm, layoutType: v})}>
-                    <SelectTrigger className="w-[160px] h-8 bg-card"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="title">Title Slide</SelectItem>
-                      <SelectItem value="one_column">One Column</SelectItem>
-                      <SelectItem value="two_column">Two Column</SelectItem>
-                      <SelectItem value="bullet_list">Bullet List</SelectItem>
-                      <SelectItem value="chart">Chart</SelectItem>
-                      <SelectItem value="blank">Blank</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
-                    onClick={() => { if(confirm("Delete slide?")) deleteSlideMutation.mutate({ projectId, deckId: activeDeck.id, slideId: selectedSlide.id }); }}
+            <div style={{ maxWidth: 620 }}>
+              {/* Toolbar */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: `1px solid ${C.border}`, marginBottom: 22 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <LayoutTemplate style={{ width: 13, height: 13, color: C.muted }} />
+                  <select
+                    value={editForm.layoutType ?? "one_column"}
+                    onChange={e => setEditForm({ ...editForm, layoutType: e.target.value })}
+                    style={{ ...sel, width: 150, padding: "4px 8px", fontSize: 11 }}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                  <Button size="sm" onClick={handleSave} disabled={updateSlideMutation.isPending} className="bg-primary text-primary-foreground">
-                    <Save className="w-4 h-4 mr-2" /> Save
-                  </Button>
+                    <option value="title">Title Slide</option>
+                    <option value="one_column">One Column</option>
+                    <option value="two_column">Two Column</option>
+                    <option value="bullet_list">Bullet List</option>
+                    <option value="chart">Chart</option>
+                    <option value="blank">Blank</option>
+                  </select>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    onClick={() => { if (confirm("Delete slide?")) deleteSlideMutation.mutate({ projectId, deckId: activeDeck.id, slideId: selectedSlide.id }); }}
+                    style={{ padding: "5px 9px", borderRadius: 2, border: `1px solid ${C.border}`, background: "none", cursor: "pointer", color: C.red }}
+                  >
+                    <Trash2 style={{ width: 12, height: 12 }} />
+                  </button>
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 2, border: "none", background: C.primary, color: "#fff", cursor: "pointer", fontSize: 11 }}
+                  >
+                    <Save style={{ width: 11, height: 11 }} />
+                    {saving ? "保存中..." : "保存"}
+                  </button>
                 </div>
               </div>
 
-              <div className="space-y-6 max-w-3xl">
+              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Main Takeaway (Lead Message)</label>
-                  <Textarea 
-                    value={editForm.takeaway || ""} 
-                    onChange={e => setEditForm({...editForm, takeaway: e.target.value})}
-                    className="text-lg font-bold resize-none bg-card min-h-[80px]"
-                    placeholder="The core assertion of this slide..."
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Main Takeaway (Lead Message)</label>
+                  <textarea
+                    rows={3}
+                    value={editForm.takeaway ?? ""}
+                    onChange={e => setEditForm({ ...editForm, takeaway: e.target.value })}
+                    placeholder="このスライドの核心的な主張..."
+                    style={{ ...fld, resize: "vertical" as const, fontWeight: 700, fontSize: 15 }}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Slide Title</label>
-                  <Input 
-                    value={editForm.title || ""} 
-                    onChange={e => setEditForm({...editForm, title: e.target.value})}
-                    className="bg-background"
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Slide Title</label>
+                  <input
+                    value={editForm.title ?? ""}
+                    onChange={e => setEditForm({ ...editForm, title: e.target.value })}
+                    style={fld}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Body Content</label>
-                  <Textarea 
-                    value={editForm.bodyContent || ""} 
-                    onChange={e => setEditForm({...editForm, bodyContent: e.target.value})}
-                    className="min-h-[200px] font-mono text-sm bg-card resize-y"
-                    placeholder="Slide body content, bullet points, or instructions for the chart..."
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Body Content</label>
+                  <textarea
+                    rows={8}
+                    value={editForm.bodyContent ?? ""}
+                    onChange={e => setEditForm({ ...editForm, bodyContent: e.target.value })}
+                    placeholder="スライド本文、箇条書き、チャートの指示..."
+                    style={{ ...fld, resize: "vertical" as const, fontFamily: "monospace", fontSize: 12 }}
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Speaker Notes</label>
-                  <Textarea 
-                    value={editForm.speakerNotes || ""} 
-                    onChange={e => setEditForm({...editForm, speakerNotes: e.target.value})}
-                    className="min-h-[100px] bg-background/50 text-muted-foreground"
-                    placeholder="Notes for the presenter..."
+                  <label style={{ fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: "0.08em", textTransform: "uppercase", display: "block", marginBottom: 6 }}>Speaker Notes</label>
+                  <textarea
+                    rows={4}
+                    value={editForm.speakerNotes ?? ""}
+                    onChange={e => setEditForm({ ...editForm, speakerNotes: e.target.value })}
+                    placeholder="発表者のためのメモ..."
+                    style={{ ...fld, resize: "vertical" as const, color: C.muted }}
                   />
                 </div>
               </div>
             </div>
           ) : (
-             <div className="h-full flex items-center justify-center text-muted-foreground">Select a slide to edit</div>
+            <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.muted }}>
+              <Presentation style={{ width: 36, height: 36, marginBottom: 12, opacity: 0.3 }} />
+              <p style={{ fontSize: 13 }}>スライドを選択して編集</p>
+            </div>
           )}
         </div>
 
-        {/* Right: Preview Panel (Hidden on smaller screens, can be a toggle) */}
-        <div className="hidden xl:flex w-[500px] bg-muted/20 flex-col items-center justify-center p-8 border-l border-border relative overflow-hidden">
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
-            
-            <div className="w-full relative z-10">
-              <p className="text-xs font-bold uppercase text-muted-foreground mb-4 text-center tracking-widest">Live HTML Preview</p>
-              {selectedSlide ? (
-                <div className="aspect-video w-full bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col">
-                  {/* Basic HTML Render of the slide spec */}
-                  <div className="px-6 py-4 border-b-2 border-indigo-600 bg-slate-50">
-                    <h2 className="text-xl font-bold text-slate-900 leading-tight">{editForm.takeaway || "Lead Message Here"}</h2>
-                  </div>
-                  <div className="flex-1 p-6 flex flex-col">
-                    <h3 className="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-4">{editForm.title || "Slide Title"}</h3>
-                    <div className="flex-1 text-slate-700 text-sm whitespace-pre-wrap">
-                      {editForm.bodyContent || "Body content..."}
-                    </div>
-                  </div>
-                  <div className="h-8 bg-slate-100 border-t border-slate-200 flex justify-between items-center px-4">
-                     <span className="text-[10px] text-slate-400 font-bold">CONFIDENTIAL</span>
-                     <span className="text-[10px] text-slate-400">{editForm.slideNo}</span>
-                  </div>
+        {/* Preview panel */}
+        <div style={{ width: 480, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, background: C.bg, borderLeft: `1px solid ${C.border}`, overflow: "hidden" }}>
+          <p style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: C.muted, marginBottom: 16, textAlign: "center" }}>LIVE PREVIEW</p>
+          {selectedSlide ? (
+            <div style={{ width: "100%", aspectRatio: "16/9", background: C.white, borderRadius: 2, boxShadow: "0 4px 24px rgba(44,40,36,0.1)", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+              <div style={{ padding: "14px 20px", borderBottom: `2px solid ${C.primary}`, background: "#f5f2ee" }}>
+                <h2 style={{ fontSize: 13, fontWeight: 700, color: C.text, margin: 0, lineHeight: 1.4 }}>{editForm.takeaway || "Lead Message Here"}</h2>
+              </div>
+              <div style={{ flex: 1, padding: "12px 20px", display: "flex", flexDirection: "column" }}>
+                <h3 style={{ fontSize: 9, fontWeight: 700, color: C.primary, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>{editForm.title || "Slide Title"}</h3>
+                <div style={{ flex: 1, fontSize: 10, color: C.text, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+                  {editForm.bodyContent || "Body content..."}
                 </div>
-              ) : (
-                <div className="aspect-video w-full border-2 border-dashed border-border rounded-lg flex items-center justify-center backdrop-blur-sm bg-background/50">
-                   <p className="text-muted-foreground text-sm">No preview available</p>
-                </div>
-              )}
+              </div>
+              <div style={{ height: 22, background: "#f5f2ee", borderTop: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 14px" }}>
+                <span style={{ fontSize: 7, color: C.muted, fontWeight: 700 }}>CONFIDENTIAL</span>
+                <span style={{ fontSize: 7, color: C.muted }}>{editForm.slideNo}</span>
+              </div>
             </div>
+          ) : (
+            <div style={{ width: "100%", aspectRatio: "16/9", border: `2px dashed ${C.border}`, borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <p style={{ fontSize: 12, color: C.muted }}>プレビューなし</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
