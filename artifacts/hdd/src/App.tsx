@@ -60,12 +60,13 @@ function Sidebar() {
   const [projOpen, setProjOpen] = useState(false);
 
   const { data: workspaces = [] } = useListWorkspaces();
-  const { data: projects = [] } = useListProjects(workspaceId!, {
+  const { data: allProjects = [] } = useListProjects({
     query: { enabled: !!workspaceId }
   });
+  const projects = allProjects.filter(p => p.workspaceId === workspaceId);
 
   const activeWs = workspaces.find(w => w.id === workspaceId);
-  const activeProj = projects.find(p => p.id === projectId);
+  const activeProj = allProjects.find(p => p.id === projectId);
 
   return (
     <aside className="w-56 shrink-0 bg-background border-r border-border/50 flex flex-col h-full">

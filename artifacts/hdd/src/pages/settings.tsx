@@ -18,14 +18,15 @@ export default function SettingsPage() {
   const [showProjForm, setShowProjForm] = useState(false);
 
   const { data: workspaces = [] } = useListWorkspaces();
-  const { data: projects = [] } = useListProjects(workspaceId!, { query: { enabled: !!workspaceId } });
+  const { data: allProjects = [] } = useListProjects({ query: { enabled: !!workspaceId } });
+  const projects = allProjects.filter(p => p.workspaceId === workspaceId);
 
   const createWsMutation = useCreateWorkspace({
     mutation: { onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ["/api/workspaces"] }); setWorkspaceId(data.id); setShowWsForm(false); setWsForm({ name: "", description: "" }); }}
   });
 
   const createProjMutation = useCreateProject({
-    mutation: { onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: [`/api/workspaces/${workspaceId}/projects`] }); setProjectId(data.id); setShowProjForm(false); setProjForm({ title: "", description: "", objective: "", audience: "" }); }}
+    mutation: { onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ["/api/projects"] }); setProjectId(data.id); setShowProjForm(false); setProjForm({ title: "", description: "", objective: "", audience: "" }); }}
   });
 
   const activeWorkspace = workspaces.find(w => w.id === workspaceId);
@@ -102,7 +103,7 @@ export default function SettingsPage() {
                 <Input placeholder="Objective (optional)" value={projForm.objective} onChange={e => setProjForm(f => ({ ...f, objective: e.target.value }))} />
                 <Input placeholder="Target audience (optional)" value={projForm.audience} onChange={e => setProjForm(f => ({ ...f, audience: e.target.value }))} />
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => createProjMutation.mutate({ workspaceId, data: { title: projForm.title, description: projForm.description, objective: projForm.objective, audience: projForm.audience, phase: "discovery" } })} disabled={!projForm.title}>Create</Button>
+                  <Button size="sm" onClick={() => createProjMutation.mutate({ data: { workspaceId: workspaceId!, title: projForm.title, description: projForm.description || undefined, objective: projForm.objective || undefined, audience: projForm.audience || undefined, phase: "research" } })} disabled={!projForm.title || !workspaceId}>Create</Button>
                   <Button size="sm" variant="outline" onClick={() => setShowProjForm(false)}>Cancel</Button>
                 </div>
               </div>
