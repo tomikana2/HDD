@@ -1,0 +1,14 @@
+packages:
+  "framer-motion": "For smooth page transitions and micro-interactions in the dashboard"
+  "date-fns": "For formatting dates in activity logs and lists"
+  "react-markdown": "For rendering outline bodies and interview guides"
+  "remark-gfm": "For markdown tables and strikethrough support"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility function to efficiently merge Tailwind CSS classes in JS"
+
+images: []
+
+notes:
+  - "Using generated hooks from @workspace/api-client-react"
+  - "Assuming shadcn/ui components are available in @/components/ui/* based on directory structure"
+  - "App state (selected workspace/project) is managed in a local context and persisted to localStorage"

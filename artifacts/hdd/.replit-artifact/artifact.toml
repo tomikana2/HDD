@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "HDD - Hypothesis-Driven Development"
+version = "1.0.0"
+id = "artifacts/hdd"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 24225
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/hdd run dev"
+
+[services.env]
+PORT = "24225"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/hdd", "run", "build"]
+publicDir = "artifacts/hdd/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

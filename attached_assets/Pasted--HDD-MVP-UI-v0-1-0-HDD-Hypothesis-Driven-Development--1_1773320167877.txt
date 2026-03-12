@@ -1,0 +1,3626 @@
+# HDD MVP 要件定義・UIドラフト v0.1
+
+## 0. この文書の位置づけ
+本書は、**HDD（Hypothesis-Driven Development / 仮説駆動型開発）** を支援するプロダクトのMVPを定義するための要件定義ドラフトである。ここでいうHDDは、研究・分析・インタビュー・骨子化・レビュー・スライド化までを、仮説と根拠を軸に一貫して管理する知的生産プロセスを指す。
+
+本MVPの狙いは、単なるドキュメント管理ではなく、以下を一つの流れとして扱えることにある。
+
+- 何を明らかにしたいのか（問い）
+- いま何を仮説として置いているのか（仮説）
+- その仮説を何で支えているのか（根拠）
+- どのような構成で伝えるのか（骨子 / スライド）
+- レビューを受けて、どこまで上流に反映すべきか（影響管理）
+
+---
+
+## 1. プロダクト定義
+### 1.1 プロダクトの一文定義
+**HDDは、問い・仮説・根拠・骨子・スライド・レビューをグラフ構造で接続し、知的生産を仮説駆動で運営するためのワークシステムである。**
+
+### 1.2 解決したい課題
+既存の資料作成・研究・提案書作成の運用では、以下の問題が頻発する。
+
+1. 骨子・中間メモ・スライド・レビューが分断される
+2. スライドだけ修正され、骨子や仮説が古いまま残る
+3. 根拠がどの主張・どのスライドに使われているか追えない
+4. レビュー指摘が「見た目」なのか「主張」なのか混ざる
+5. 追加リサーチやインタビューの必要性が管理されず、属人的に回る
+6. 最終的な結論に対して「なぜそうなったか」の判断履歴が残らない
+
+### 1.3 提供価値
+- **追跡可能性**：ソース→ノート→仮説→骨子→スライド→レビューを辿れる
+- **ズレ検知**：下流修正による上流ドリフトを検知できる
+- **運営性**：追加調査、追加分析、インタビューを未解決課題として管理できる
+- **レビュー品質向上**：レビューの種類と影響範囲を分離できる
+- **再利用性**：仮説、主張、根拠、スライド構造を再利用できる
+
+---
+
+## 2. 対象ユーザーと利用シーン
+### 2.1 想定ユーザー
+1. **コンサルタント / ストラテジスト**
+   - 提案書、調査レポート、ディスカッション資料を作る
+2. **リサーチャー / 新規事業担当**
+   - 文献、インタビュー、分析結果から仮説を構築する
+3. **PM / マネージャー / パートナー**
+   - レビューし、論点や根拠の不足を指摘する
+4. **アナリスト / デザイナー**
+   - 骨子を受けてスライドに落とす
+
+### 2.2 代表ユースケース
+- 新規事業仮説の検証資料を作る
+- 業界調査レポートから提案書を構築する
+- 顧客インタビューを踏まえて仮説と骨子を更新する
+- パートナーレビューで上がった指摘を上流に反映する
+- 根拠付きで稟議資料・投資判断資料を作る
+
+---
+
+## 3. MVPのゴールと評価指標
+### 3.1 MVPゴール
+MVPでは以下を実現する。
+
+1. **問い・仮説・根拠・骨子・スライドの接続管理**
+2. **レビューの分類と採否・理由の記録**
+3. **下流修正による上流ドリフト検知**
+4. **追加リサーチ / インタビュー / 分析タスクの明示管理**
+5. **HTMLベースのスライド編集とPPTXエクスポート**
+
+### 3.2 成功指標（例）
+- スライドレビュー指摘のうち、上流（骨子 / 仮説）に波及する指摘が分類される率：80%以上
+- 主要スライドの根拠リンク率：90%以上
+- レビューコメントに対する採否・理由記録率：95%以上
+- スライドと骨子の未同期項目の可視化率：100%
+- 初回資料作成からレビュー反映までの手戻り時間を30%以上削減
+
+---
+
+## 4. スコープ
+### 4.1 MVPに含めるもの
+- プロジェクト / ワークスペース管理
+- Research Question（RQ）管理
+- 仮説管理
+- ソース管理（PDF / URL / メモ情報）
+- ノート / Extract 管理
+- 骨子編集
+- Slide Spec編集
+- HTMLプレビュー
+- PPTXエクスポート
+- レビューコメント / 指摘分類 / 採否 / 理由管理
+- Gap / Open Issue 管理
+- Task管理（追加調査 / 分析 / インタビュー）
+- Interview Guide / Transcript / Extract管理
+- 影響範囲判定と未同期管理
+- 変更履歴 / 版管理
+- 参照関係グラフ表示（限定版）
+
+### 4.2 MVPでは外すもの
+- 高度なAI自動修正
+- 完全自動の意味差分判定
+- 複雑な権限階層（部署・顧客横断）
+- リアルタイム共同編集の完全同期
+- 外部SaaSとの広範な連携
+- 複雑なレイアウト自由編集
+- PowerPointの双方向完全同期
+
+---
+
+## 5. HDDの業務プロセス定義
+### 5.1 基本フロー
+1. 目的・対象読者・意思決定テーマを設定する
+2. RQ（何を明らかにするか）を定義する
+3. 既存情報を収集し、Sourceとして登録する
+4. Extract / Note を作成して、気づきと事実を整理する
+5. 仮説を作成し、根拠・反証・確度を管理する
+6. 仮説をもとに骨子を構築する
+7. 骨子レビューを行う
+8. Gapを抽出し、追加調査 / 分析 / インタビュー計画に落とす
+9. インタビューガイドを作成し、インタビュー実施・記録・抽出を行う
+10. 仮説を更新する
+11. 骨子を更新する
+12. Slide Spec を作成する
+13. スライドレビューを行う
+14. ドリフトを確認し、必要なら上流へ反映する
+15. 最終成果物としてHTML / PPTX / PDFを出力する
+
+### 5.2 重要な設計思想
+- スライド修正は自動で骨子を書き換えない
+- システムは**同期提案**を出すが、最終判断は人間が行う
+- レビュー指摘は最低でも Visual / Wording / Message / Evidence / Structure に分類する
+- すべての主張は可能な限り根拠を持つ
+- 仮説はメモではなく状態を持つオブジェクトとして扱う
+
+---
+
+## 6. ドメインモデル（MVP）
+### 6.1 主要オブジェクト
+#### Workspace
+複数プロジェクトを束ねる単位。
+
+#### Project
+1つの調査 / 提案 / レポート作成の単位。
+- 目的
+- 対象読者
+- 成果物タイプ
+- ステータス
+
+#### Research Question (RQ)
+明らかにしたい問い。
+- タイトル
+- 説明
+- 親RQ
+- ステータス（open / in-progress / answered / blocked）
+- 優先度
+
+#### Source
+元資料。
+- 種別（PDF / URL / transcript / note / spreadsheet meta）
+- タイトル
+- メタデータ
+- 添付 / URL
+- 要約
+
+#### Extract / Note
+Sourceから抽出した事実やメモ。
+- 種別（fact / quote / insight / memo）
+- 本文
+- Source参照
+- 関連RQ / 仮説
+
+#### Hypothesis
+仮説。
+- 仮説文
+- 確度
+- ステータス（draft / plausible / validated / weakened / rejected）
+- 根拠
+- 反証
+- 関連RQ
+
+#### Claim
+伝えるべき主張。
+- 主張文
+- 関連仮説
+- 根拠リンク
+- 反論想定
+
+#### Outline Block
+骨子の最小単位。
+- 章 / セクション
+- key message
+- 関連Claim
+- 関連RQ
+- 順序
+
+#### Slide Spec
+スライドの設計図。
+- タイトル
+- takeaway
+- レイアウト種別
+- コンテンツブロック
+- 関連Outline
+- 関連Claim
+- 根拠リンク
+
+#### Render
+出力物。
+- HTML
+- PPTX
+- PDF（将来）
+
+#### Review Comment
+レビューコメント。
+- 対象オブジェクト
+- 分類（Visual / Wording / Message / Evidence / Structure）
+- コメント本文
+- 重要度
+- 提案内容
+
+#### Decision
+レビュー指摘の処理結果。
+- 採用 / 不採用 / 保留
+- 理由
+- 反映先
+- 影響範囲
+
+#### Gap / Open Issue
+未解決課題。
+- 課題内容
+- 原因
+- 関連RQ / 仮説 / 骨子 / スライド
+- 解消手段
+- 状態
+
+#### Task
+追加対応タスク。
+- 種別（research / analysis / interview / revision）
+- 詳細
+- 担当
+- 締切
+- 関連Gap
+
+#### Interview
+インタビュー関連情報。
+- 目的
+- 確認したい仮説
+- インタビューガイド
+- 実施記録
+- transcript
+- extract
+
+#### Change Request
+変更申請のまとまり。
+- 何を変えるか
+- なぜ変えるか
+- 根拠
+- 影響範囲
+- 承認状態
+
+#### Edge
+オブジェクト間の関係。
+- supports
+- derived_from
+- organizes
+- materializes
+- renders_to
+- comments_on
+- resolves
+- invalidates
+- requires_sync
+
+### 6.2 主要関係
+- RQ は複数の仮説と紐づく
+- Source は複数の Extract / Note を持つ
+- Hypothesis は複数の Extract / Source に支えられる
+- Claim は仮説を伝達用に加工したもの
+- Outline Block は複数の Claim を並べる
+- Slide Spec は Outline Block を具体化する
+- Review は任意の層に対して発生する
+- Reviewの処理結果は上流 / 下流へ影響を持ちうる
+
+---
+
+## 7. ロールと権限
+### 7.1 ロール
+#### Owner
+- ワークスペース / プロジェクト管理
+- 権限設定
+- すべての編集・承認
+
+#### Editor
+- RQ / 仮説 / 骨子 / スライド編集
+- Source追加
+- Review対応
+
+#### Reviewer
+- コメント
+- 採否判断
+- 承認 / 差戻し
+
+#### Viewer
+- 閲覧のみ
+
+### 7.2 MVP権限制御
+MVPではRBACベースの簡易制御とする。
+- プロジェクト単位で権限付与
+- 機密情報を含むSourceは閲覧制限可能
+
+---
+
+## 8. 機能要件
+### 8.1 プロジェクト管理
+**FR-01** プロジェクトを作成できること
+- 入力項目：タイトル、目的、対象読者、成果物タイプ、説明、メンバー
+
+**FR-02** プロジェクトの現在フェーズを設定できること
+- 例：research / hypothesis / outline / review / slide / finalize
+
+**FR-03** ダッシュボード上でプロジェクトの全体状況を俯瞰できること
+
+### 8.2 RQ管理
+**FR-10** RQを階層構造で登録できること
+
+**FR-11** 各RQに対して現在の回答状態を記録できること
+
+**FR-12** RQごとに必要な根拠 / 仮説 / 未解決課題を紐づけられること
+
+### 8.3 Source / Note管理
+**FR-20** PDF / URL / テキストメモをSourceとして登録できること
+
+**FR-21** Sourceにタグ、要約、メタデータを付与できること
+
+**FR-22** SourceからExtract / Noteを作成できること
+
+**FR-23** Extract / NoteをRQ / 仮説 / Claimへ接続できること
+
+### 8.4 仮説・主張管理
+**FR-30** 仮説を作成・編集できること
+
+**FR-31** 仮説に確度、状態、根拠、反証を持たせられること
+
+**FR-32** 仮説からClaimを派生させられること
+
+**FR-33** 仮説の更新履歴を保持すること
+
+### 8.5 骨子管理
+**FR-40** Outline Blockを順序付きで編集できること
+
+**FR-41** 各Outline Blockに key message、関連Claim、関連RQ、Evidence不足フラグを持てること
+
+**FR-42** 骨子レビューコメントを受け付けられること
+
+### 8.6 Interview管理
+**FR-50** 仮説検証を目的としたInterview Taskを作成できること
+
+**FR-51** Interview Guide をテンプレート形式で作成できること
+
+**FR-52** インタビュー実施ログ、transcript、extractを保存できること
+
+**FR-53** インタビュー結果を仮説・骨子に反映提案できること
+
+### 8.7 Slide Spec / Render管理
+**FR-60** Slide Specを構造化形式で作成できること
+- タイトル
+- takeaway
+- レイアウト
+- ブロック（テキスト、箇条書き、チャートプレースホルダ、注記）
+
+**FR-61** Slide SpecからHTMLプレビューを生成できること
+
+**FR-62** Slide SpecからPPTXをエクスポートできること
+
+**FR-63** 各スライドに関連骨子・主張・根拠を表示できること
+
+### 8.8 レビュー・意思決定管理
+**FR-70** 任意のオブジェクトにレビューコメントを付与できること
+
+**FR-71** レビューコメントには分類、重要度、対象範囲を必須入力とすること
+
+**FR-72** レビュー指摘ごとに採否・理由・反映先を記録できること
+
+**FR-73** Change Request として複数修正を束ねられること
+
+### 8.9 Gap / Task管理
+**FR-80** 未解決課題をGapとして登録できること
+
+**FR-81** Gapから追加調査 / 分析 / Interview / Revision Taskを発行できること
+
+**FR-82** Taskには担当、期限、状態を持たせられること
+
+### 8.10 影響範囲・同期管理
+**FR-90** レビュー指摘や変更に応じて影響範囲を記録できること
+
+**FR-91** 下流修正により上流オブジェクトが未同期状態になった場合、警告表示できること
+
+**FR-92** ユーザーは「反映する / 今は反映しない / 保留」を選択できること
+
+### 8.11 版管理・監査
+**FR-100** 主要オブジェクトの更新履歴を保持すること
+
+**FR-101** 変更理由を記録できること
+
+**FR-102** 過去版との差分を表示できること（少なくともテキスト差分）
+
+### 8.12 検索・トレース
+**FR-110** 任意の主張 / スライドから、紐づく骨子・仮説・根拠を辿れること
+
+**FR-111** キーワード・タグ・オブジェクト種別で検索できること
+
+---
+
+## 9. 非機能要件
+### 9.1 パフォーマンス
+- 主要画面の初期表示：3秒以内
+- 単一プロジェクトでの通常操作：1秒以内の応答を目標
+- HTMLプレビュー生成：5秒以内
+- PPTXエクスポート：30秒以内（MVP目標）
+
+### 9.2 可用性
+- 月間稼働率 99.5%以上を目標
+- 自動バックアップを日次取得
+
+### 9.3 セキュリティ
+- ログイン必須
+- ロールベース権限管理
+- 添付ファイルへのアクセス制御
+- 操作ログ保持
+- 通信のTLS暗号化
+
+### 9.4 監査性
+- 変更者、変更日時、変更理由を保存
+- Review / Decision / Change Request の監査ログを保持
+
+### 9.5 拡張性
+- オブジェクト種別を将来的に追加可能であること
+- 外部AI / 検索エンジン / ストレージと連携しやすい構成であること
+
+### 9.6 互換性
+- ブラウザベース利用（Chrome優先）
+- エクスポートPPTXはPowerPointで開けること
+
+### 9.7 保守性
+- フロントエンド、API、レンダリング、変換処理を疎結合にする
+- ドメインロジックをUIから分離する
+
+---
+
+## 10. 情報アーキテクチャ
+### 10.1 左ナビゲーション
+- Dashboard
+- Questions
+- Evidence
+- Hypotheses
+- Outline
+- Slides
+- Reviews
+- Gaps & Tasks
+- Interviews
+- Map
+- Settings
+
+### 10.2 主要画面一覧
+1. **Project Dashboard**
+2. **RQ / Hypothesis Board**
+3. **Evidence Inbox / Note Editor**
+4. **Outline Editor**
+5. **Slide Editor + HTML Preview**
+6. **Review / Change Request Screen**
+7. **Gap & Task Board**
+8. **Interview Workspace**
+9. **Trace / Graph Map**
+
+---
+
+## 11. UI設計原則
+1. **上流と下流を同時に見せる**
+   - 骨子を見ながらスライドを見られる
+2. **コメントは必ず対象層を持つ**
+   - 何への指摘か曖昧にしない
+3. **未同期を赤信号で示す**
+   - ドリフトは見逃さない
+4. **証拠不足を視覚化する**
+   - Evidence coverageを見える化する
+5. **レビューは会話でなく意思決定として残す**
+   - 採否と理由を必須にする
+6. **出力物より設計図を主役にする**
+   - 正本は Slide Spec / Outline / Hypothesis
+
+---
+
+## 12. 画面ドラフト（ワイヤー）
+### 12.1 Project Dashboard
+```text
++--------------------------------------------------------------------------------+
+| HDD / Project: EV充電事業 仮説検証提案                                         |
++--------------------------------------------------------------------------------+
+| Goal: 事業仮説の妥当性確認  Audience: 役員会  Phase: Outline Review            |
++----------------------+------------------------+--------------------------------+
+| Open RQ              | Hypotheses             | Open Gaps                      |
+| 4                    | 7 (validated:2)        | 6                              |
++----------------------+------------------------+--------------------------------+
+| Drift Alerts                                                                    |
+| - Slide S-05 changed, Outline O-03 not synced                                   |
+| - Hypothesis H-02 weakened by Interview #3                                      |
++--------------------------------------------------------------------------------+
+| Recent Activity                                                                  |
+| - Review CR-11 created                                                           |
+| - Interview IT-04 transcript uploaded                                            |
+| - PPTX export success                                                            |
++--------------------------------------------------------------------------------+
+| Quick Actions                                                                    |
+| [Add Source] [Create Hypothesis] [Update Outline] [Start Review] [Export PPTX] |
++--------------------------------------------------------------------------------+
+```
+
+### 12.2 RQ / Hypothesis Board
+```text
++--------------------------------------------------------------------------------+
+| Questions / Hypotheses                                                          |
++--------------------------------------------------------------------------------+
+| RQ Tree (left)            | Selected RQ: 顧客が本当に困っているのは何か?       |
+| - RQ-01 Market            | Status: in-progress                                |
+| - RQ-02 Customer Pain     | Needed evidence: Interview / Usage data            |
+|   - RQ-02-1 Ops burden    | Linked hypotheses                                  |
+|   - RQ-02-2 Cost pain     | H-02 運用負荷が主因                               |
+|                           | H-03 導入コストより保守運用が障壁                 |
++--------------------------------------------------------------------------------+
+| Hypothesis Panel                                                                 |
+| H-02: 運用負荷が本質課題                                                        |
+| Confidence: 0.65  Status: plausible                                              |
+| Evidence: 3  Counter-evidence: 1  Interview tasks: 2                            |
+| [Open Evidence] [Add Counter] [Create Interview Guide] [Promote to Claim]      |
++--------------------------------------------------------------------------------+
+```
+
+### 12.3 Evidence Inbox / Note Editor
+```text
++--------------------------------------------------------------------------------+
+| Evidence                                                                         |
++--------------------------------------------------------------------------------+
+| Source List                  | Detail / Extract Editor                          |
+| [PDF] 業界レポート2025       | Source meta                                       |
+| [URL] 競合Aリリース          | Summary                                           |
+| [INT] Interview-04           | Highlight / Quote / Insight                       |
+| [MEMO] 打合せメモ            | Linked to: RQ-02, H-02                            |
+|                              | [Create Extract] [Link to Hypothesis]             |
++--------------------------------------------------------------------------------+
+| Coverage                                                                  68%   |
+| Missing evidence for: O-03, S-05, H-04                                         |
++--------------------------------------------------------------------------------+
+```
+
+### 12.4 Outline Editor
+```text
++--------------------------------------------------------------------------------+
+| Outline                                                                          |
++--------------------------------------------------------------------------------+
+| Left: Outline Tree             | Right: Selected Block                            |
+| 1. 背景                        | O-03 提案価値                                    |
+| 2. 課題                        | Key message: 提供価値は運用統合にある            |
+| 3. 提案価値                    | Linked claims: CL-03, CL-04                      |
+| 4. 実行計画                    | Evidence status: weak                            |
+|                                | Review comments: 2                               |
+|                                | [Request more evidence] [Open linked slides]     |
++--------------------------------------------------------------------------------+
+| Sync Status: Linked to Slides S-04, S-05, S-06  (S-05 drift detected)           |
++--------------------------------------------------------------------------------+
+```
+
+### 12.5 Slide Editor + HTML Preview
+```text
++--------------------------------------------------------------------------------+
+| Slides                                                                           |
++--------------------------------------------------------------------------------+
+| Slide List         | Slide Spec Editor                   | HTML Preview           |
+| S-01 Cover         | Title: 提供価値は運用統合           | +-------------------+ |
+| S-02 現状課題      | Takeaway: 分断運用がコストを生む     | |       Slide       | |
+| S-03 課題構造      | Layout: two-column                 | |   rendered HTML   | |
+| S-04 提案概要      | Blocks:                            | |                   | |
+| S-05 提供価値      | - title                            | +-------------------+ |
+| S-06 導入像        | - bullet                           | Linked Outline: O-03 |
+|                    | - chart placeholder                | Linked Claims: CL-03 |
+|                    | Evidence refs: SRC-11, INT-04      | Drift: YES            |
++--------------------------------------------------------------------------------+
+| [Comment] [Create Change Request] [Export PPTX] [Mark sync proposal]            |
++--------------------------------------------------------------------------------+
+```
+
+### 12.6 Review / Change Request
+```text
++--------------------------------------------------------------------------------+
+| Change Request CR-11                                                             |
++--------------------------------------------------------------------------------+
+| Summary: S-05価値訴求修正 + O-03同期提案                                        |
+| Why: パートナーレビューで message 指摘                                          |
+| Evidence: INT-04 / SRC-11                                                        |
+| Impact: Claim CL-03 / Outline O-03 / Slide S-05                                 |
++--------------------------------------------------------------------------------+
+| Comments                                                                         |
+| #1 [Message][High] 結論が弱い                                                    |
+| Decision: Accept                                                                 |
+| Reason: 一次情報で運用負荷の重要性が確認されたため                              |
+| Apply to: Claim / Outline / Slide                                                |
++--------------------------------------------------------------------------------+
+| #2 [Visual][Low] 図が見づらい                                                    |
+| Decision: Accept                                                                 |
+| Apply to: Slide only                                                             |
++--------------------------------------------------------------------------------+
+| [Approve] [Send Back] [Apply Changes]                                            |
++--------------------------------------------------------------------------------+
+```
+
+### 12.7 Gap & Task Board
+```text
++--------------------------------------------------------------------------------+
+| Gaps / Tasks                                                                      |
++--------------------------------------------------------------------------------+
+| Gap List                      | Related tasks                                    |
+| G-01 根拠が弱い               | T-11 追加調査                                   |
+| G-02 顧客一次情報不足         | T-12 Interview guide作成                        |
+| G-03 数字出典不足             | T-13 出典確認                                   |
++--------------------------------------------------------------------------------+
+| Selected Gap: G-02 顧客一次情報不足                                             |
+| Cause: 運用現場の声が不足                                                      |
+| Affected: H-02, O-03, S-05                                                      |
+| Resolution plan: 3社インタビュー                                                 |
+| Status: in-progress                                                              |
++--------------------------------------------------------------------------------+
+```
+
+### 12.8 Interview Workspace
+```text
++--------------------------------------------------------------------------------+
+| Interview Workspace                                                               |
++--------------------------------------------------------------------------------+
+| Interview: IT-04 顧客運用担当者                                                 |
+| Purpose: H-02の検証                                                              |
+| Hypotheses to validate: H-02, H-03                                               |
++--------------------------------------------------------------------------------+
+| Guide                                                                            |
+| - 現場で最も負荷が高い作業は何か                                                 |
+| - 導入時と運用時でどちらが負担か                                                 |
+| - 現在の代替手段は何か                                                           |
++--------------------------------------------------------------------------------+
+| Transcript | Extract | Suggested updates                                          |
+| INT-04-EX-01 -> supports H-02                                                    |
+| INT-04-EX-02 -> weakens H-03                                                     |
+| [Create hypothesis patch] [Create outline sync proposal]                         |
++--------------------------------------------------------------------------------+
+```
+
+### 12.9 Trace / Graph Map
+```text
++--------------------------------------------------------------------------------+
+| Trace Map                                                                         |
++--------------------------------------------------------------------------------+
+| RQ-02 --> H-02 --> CL-03 --> O-03 --> S-05                                       |
+|   |         ^         ^         |        |                                        |
+|   +--> INT-04 -----> SRC-11 ----+--------+                                        |
+|                                                                                |
+| Selected node: S-05                                                             |
+| Upstream: O-03, CL-03, H-02, INT-04, SRC-11                                     |
+| Downstream: CR-11, Export v5                                                     |
++--------------------------------------------------------------------------------+
+```
+
+---
+
+## 13. 主要ユースケース
+### UC-01 新規プロジェクトを立ち上げ、RQを定義する
+1. Ownerがプロジェクトを作成
+2. 目的・対象読者・成果物タイプを設定
+3. EditorがRQを追加
+4. ダッシュボードにOpen RQが表示される
+
+### UC-02 既存資料から仮説を作る
+1. EditorがSourceを登録
+2. Extract / Noteを作成
+3. 仮説を作成し、根拠を接続
+4. 仮説の確度と状態を設定
+
+### UC-03 骨子レビュー後に追加インタビューを発行する
+1. ReviewerがOutline BlockにEvidence不足コメントを付与
+2. Gapが作成される
+3. TaskとしてInterview Guide作成を発行
+4. Interview実施後、仮説更新提案が生成される
+
+### UC-04 スライドレビューから上流への反映提案を行う
+1. ReviewerがSlideにMessage指摘を付与
+2. Decisionで「Claim / Outline / Slideへ反映」を選択
+3. OutlineとClaimが未同期状態になる
+4. Editorが同期提案を承認し、上流更新を行う
+
+### UC-05 スライドをエクスポートする
+1. EditorがSlide Specを完成させる
+2. HTMLプレビュー確認
+3. PPTXエクスポート
+4. Export履歴が保存される
+
+---
+
+## 14. 状態遷移（MVP）
+### 14.1 Hypothesis
+- draft
+- plausible
+- validated
+- weakened
+- rejected
+
+### 14.2 Review Comment
+- open
+- triaged
+- decided
+- applied
+- closed
+
+### 14.3 Gap
+- open
+- assigned
+- in-progress
+- resolved
+- closed
+
+### 14.4 Task
+- todo
+- doing
+- blocked
+- done
+
+### 14.5 Sync State
+- synced
+- drifted
+- patch-proposed
+- ignored
+
+---
+
+## 15. MVPに必要な成果物
+### 15.1 プロダクト/業務定義
+- プロダクトビジョン文書
+- 業務フロー図
+- ユースケース一覧
+- 用語定義集
+
+### 15.2 要件定義
+- 機能要件一覧
+- 非機能要件一覧
+- ロール / 権限定義
+- 対象外スコープ定義
+- 受け入れ基準
+
+### 15.3 設計
+- 情報アーキテクチャ
+- 画面一覧
+- ワイヤーフレーム
+- ドメインモデル
+- 状態遷移図
+- APIドラフト
+- DBテーブル草案
+
+### 15.4 開発管理
+- MVPバックログ
+- 優先順位（Must / Should / Could）
+- リリース計画
+- テスト観点一覧
+
+---
+
+## 16. 受け入れ基準（主要機能）
+### AC-01 RQ / Hypothesis連携
+- RQから関連仮説を一覧表示できる
+- 仮説から関連Source / Extractへ遷移できる
+
+### AC-02 Outline / Slide連携
+- Outline Blockから関連Slide一覧が見える
+- Slide修正によりOutlineが未同期になった場合、警告表示される
+
+### AC-03 Review / Decision
+- すべてのレビューコメントに分類が付く
+- 採否と理由を入力しないとCommentをclosedにできない
+
+### AC-04 Interview反映
+- InterviewからExtractを作成できる
+- Extractから仮説更新提案を作成できる
+
+### AC-05 Export
+- HTMLプレビューとPPTXエクスポートが動作する
+
+---
+
+## 17. ER図（MVPドラフト）
+
+### 17.1 ER設計の基本方針
+- MVPでは、グラフDBではなく **PostgreSQL のリレーショナル設計 + edgeテーブル** で表現する
+- すべての主要オブジェクトは project_id に所属させる
+- 監査性を重視し、主要オブジェクトは created_at / updated_at / created_by / updated_by を持つ
+- バージョン差分は、まずは **revisionテーブル** でスナップショット管理する
+- Render（HTML / PPTX）は正本ではなく生成物として管理する
+- 汎用コメントとレビューコメントは分け、レビューコメントは decision と impact を持てるようにする
+
+### 17.2 ER図（論理モデル）
+```text
+[users]
+  id PK
+  name
+  email
+  role_system
+  created_at
+
+[workspaces]
+  id PK
+  name
+  description
+  owner_user_id FK -> users.id
+  created_at
+
+[workspace_members]
+  id PK
+  workspace_id FK -> workspaces.id
+  user_id FK -> users.id
+  role
+  created_at
+
+[projects]
+  id PK
+  workspace_id FK -> workspaces.id
+  title
+  description
+  objective
+  audience
+  deliverable_type
+  phase
+  status
+  owner_user_id FK -> users.id
+  created_at
+  updated_at
+
+[project_members]
+  id PK
+  project_id FK -> projects.id
+  user_id FK -> users.id
+  role
+  created_at
+
+[research_questions]
+  id PK
+  project_id FK -> projects.id
+  parent_rq_id FK -> research_questions.id NULL
+  code
+  title
+  description
+  priority
+  status
+  answer_summary
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[sources]
+  id PK
+  project_id FK -> projects.id
+  source_type
+  title
+  description
+  url NULL
+  file_path NULL
+  author_name NULL
+  published_at NULL
+  meta_json
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[source_revisions]
+  id PK
+  source_id FK -> sources.id
+  revision_no
+  snapshot_json
+  change_reason
+  created_by FK -> users.id
+  created_at
+
+[extracts]
+  id PK
+  project_id FK -> projects.id
+  source_id FK -> sources.id NULL
+  extract_type
+  title NULL
+  content
+  location_ref NULL
+  confidence NULL
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[notes]
+  id PK
+  project_id FK -> projects.id
+  note_type
+  title
+  content
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[hypotheses]
+  id PK
+  project_id FK -> projects.id
+  code
+  statement
+  rationale
+  confidence_score
+  status
+  priority
+  owner_user_id FK -> users.id NULL
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[hypothesis_revisions]
+  id PK
+  hypothesis_id FK -> hypotheses.id
+  revision_no
+  snapshot_json
+  change_reason
+  created_by FK -> users.id
+  created_at
+
+[claims]
+  id PK
+  project_id FK -> projects.id
+  code
+  statement
+  claim_strength
+  counter_argument
+  status
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[outlines]
+  id PK
+  project_id FK -> projects.id
+  title
+  description
+  status
+  current_version_no
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[outline_blocks]
+  id PK
+  outline_id FK -> outlines.id
+  parent_block_id FK -> outline_blocks.id NULL
+  block_type
+  heading
+  key_message
+  body_md
+  sort_order
+  evidence_strength
+  sync_state
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[outline_revisions]
+  id PK
+  outline_id FK -> outlines.id
+  revision_no
+  snapshot_json
+  change_reason
+  created_by FK -> users.id
+  created_at
+
+[slide_decks]
+  id PK
+  project_id FK -> projects.id
+  title
+  description
+  status
+  theme_name NULL
+  current_version_no
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[slides]
+  id PK
+  deck_id FK -> slide_decks.id
+  slide_no
+  title
+  takeaway
+  layout_type
+  speaker_notes
+  sync_state
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[slide_blocks]
+  id PK
+  slide_id FK -> slides.id
+  block_key
+  block_type
+  content_json
+  sort_order
+  created_at
+  updated_at
+
+[slide_revisions]
+  id PK
+  slide_id FK -> slides.id
+  revision_no
+  snapshot_json
+  change_reason
+  created_by FK -> users.id
+  created_at
+
+[renders]
+  id PK
+  project_id FK -> projects.id
+  deck_id FK -> slide_decks.id NULL
+  render_type
+  source_object_type
+  source_object_id
+  file_path
+  status
+  created_by FK -> users.id
+  created_at
+
+[reviews]
+  id PK
+  project_id FK -> projects.id
+  review_type
+  title
+  description
+  status
+  requested_by FK -> users.id
+  reviewer_user_id FK -> users.id NULL
+  created_at
+  updated_at
+
+[review_comments]
+  id PK
+  review_id FK -> reviews.id
+  target_object_type
+  target_object_id
+  target_subref NULL
+  category
+  severity
+  comment_text
+  status
+  created_by FK -> users.id
+  created_at
+  updated_at
+
+[decisions]
+  id PK
+  review_comment_id FK -> review_comments.id UNIQUE
+  decision_type
+  rationale
+  apply_scope
+  impact_summary
+  decided_by FK -> users.id
+  decided_at
+
+[gaps]
+  id PK
+  project_id FK -> projects.id
+  title
+  description
+  gap_type
+  severity
+  status
+  resolution_plan
+  owner_user_id FK -> users.id NULL
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[tasks]
+  id PK
+  project_id FK -> projects.id
+  gap_id FK -> gaps.id NULL
+  task_type
+  title
+  description
+  status
+  priority
+  assignee_user_id FK -> users.id NULL
+  due_date NULL
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[interviews]
+  id PK
+  project_id FK -> projects.id
+  task_id FK -> tasks.id NULL
+  title
+  objective
+  interviewee_name NULL
+  interviewee_role NULL
+  scheduled_at NULL
+  conducted_at NULL
+  status
+  transcript_source_id FK -> sources.id NULL
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[interview_guides]
+  id PK
+  interview_id FK -> interviews.id UNIQUE
+  content_md
+  created_by FK -> users.id
+  updated_by FK -> users.id
+  created_at
+  updated_at
+
+[change_requests]
+  id PK
+  project_id FK -> projects.id
+  title
+  summary
+  reason
+  status
+  requested_by FK -> users.id
+  approved_by FK -> users.id NULL
+  created_at
+  updated_at
+
+[change_request_items]
+  id PK
+  change_request_id FK -> change_requests.id
+  target_object_type
+  target_object_id
+  action_type
+  before_ref NULL
+  after_ref NULL
+  impact_summary
+  created_at
+
+[artifact_links]
+  id PK
+  project_id FK -> projects.id
+  from_object_type
+  from_object_id
+  link_type
+  to_object_type
+  to_object_id
+  metadata_json
+  created_by FK -> users.id
+  created_at
+
+[sync_issues]
+  id PK
+  project_id FK -> projects.id
+  source_object_type
+  source_object_id
+  affected_object_type
+  affected_object_id
+  issue_type
+  status
+  summary
+  created_at
+  resolved_at NULL
+```
+
+### 17.3 主要リレーションの読み方
+#### プロジェクト配下
+- workspace 1 - N projects
+- project 1 - N research_questions
+- project 1 - N sources
+- project 1 - N extracts
+- project 1 - N notes
+- project 1 - N hypotheses
+- project 1 - N claims
+- project 1 - N outlines
+- project 1 - N slide_decks
+- project 1 - N reviews
+- project 1 - N gaps
+- project 1 - N tasks
+- project 1 - N interviews
+- project 1 - N change_requests
+- project 1 - N artifact_links
+- project 1 - N sync_issues
+
+#### 骨子・スライド系
+- outline 1 - N outline_blocks
+- slide_deck 1 - N slides
+- slide 1 - N slide_blocks
+- slide / outline / hypothesis は revisions を持てる
+- render は deck や他オブジェクトから生成される
+
+#### レビュー系
+- review 1 - N review_comments
+- review_comment 1 - 1 decision
+- change_request 1 - N change_request_items
+
+#### インタビュー系
+- task 1 - 0..N interviews
+- interview 1 - 1 interview_guide
+- interview は transcript として source を参照できる
+
+#### 汎用リンク
+- artifact_links により下記のような多対多を表現する
+  - source supports hypothesis
+  - extract supports claim
+  - hypothesis answers research_question
+  - claim organizes outline_block
+  - outline_block materializes slide
+  - review_comment comments_on slide_block
+  - interview invalidates hypothesis
+
+### 17.4 artifact_links の link_type 候補
+- supports
+- derived_from
+- answers
+- relates_to
+- cites
+- organizes
+- materializes
+- renders_to
+- comments_on
+- resolves
+- invalidates
+- requires_sync
+- generated_from
+- evidences
+- tests
+
+### 17.5 MVPで特に重要な制約
+1. **review_comments.category は必須**
+   - Visual / Wording / Message / Evidence / Structure
+2. **decisions は review_comment ごとに最大1件**
+3. **interview_guides は interview に対して 1:1**
+4. **outline_blocks.sort_order / slides.slide_no / slide_blocks.sort_order は一意性を担保**
+5. **sync_issues は未同期の管理専用**
+6. **artifact_links は from/to の循環自体は許容するが、UIでは link_type ごとに制御する**
+
+### 17.6 MVP採用方針（確定）
+#### 1. notes / extracts
+- **採用方針**: 内部モデルは近い構造で持ちつつ、UIでは `Source由来の抜粋` と `思考メモ` を分けて見せる
+- **実装メモ**: 当面は `extracts` と `notes` を個別テーブルで維持してよいが、APIでは近い扱いに寄せる
+- **理由**: 根拠とメモの区別は保ちたいが、MVPで厳密分類を強制しすぎないため
+
+#### 2. claims
+- **採用方針**: MVPでは独立テーブルとしての `claims` は使わず、`outline_blocks.key_message` に吸収する
+- **実装メモ**: 将来的に Claim を独立復活できるよう、artifact_links やUI文言では `message` 概念を残す
+- **理由**: 抽象レイヤーを1つ減らして、Hypothesis → Outline → Slide の流れをシンプルにするため
+
+#### 3. renders
+- **採用方針**: DBでは deck単位の render を正とし、slide単位プレビューは都度生成または軽量キャッシュで対応する
+- **実装メモ**: `renders` は deck中心で保持し、必要に応じて将来 slide preview cache を別管理する
+- **理由**: MVPではPPTX export とHTML previewが重要であり、slide単位永続化は後回しにできるため
+
+#### 4. artifact_links.link_type バリデーション
+- **採用方針**: コアリンクのみ厳格バリデーションし、それ以外は `relates_to` で許容する
+- **コアリンク候補**: supports / answers / organizes / materializes / comments_on / requires_sync / invalidates
+- **理由**: データ品質を守りつつ、探索的な運用も阻害しないため
+
+#### 5. revisions
+- **採用方針**: MVPではオブジェクトごとの個別 revision テーブルを維持する
+- **対象**: source_revisions / hypothesis_revisions / outline_revisions / slide_revisions
+- **理由**: 可読性と実装の理解しやすさを優先するため。共通 revision テーブル化は将来検討
+
+### 17.7 実装上の補足
+- MVPでは polymorphic association（target_object_type + target_object_id）を多用する
+- 厳密な外部キー制約が貼れない箇所は、アプリケーション層で整合性を担保する
+- 将来的に artifact テーブルへ統合する案もあるが、MVPでは可読性優先で個別テーブルを採用する
+- 差分表示は revision.snapshot_json ベースで実装する
+- MVPでは polymorphic association（target_object_type + target_object_id）を多用する
+- 厳密な外部キー制約が貼れない箇所は、アプリケーション層で整合性を担保する
+- 将来的に artifact テーブルへ統合する案もあるが、MVPでは可読性優先で個別テーブルを採用する
+- 差分表示は revision.snapshot_json ベースで実装する
+
+## 18. 技術方針（ドラフト）
+### 17.1 推奨構成
+- Frontend: Next.js
+- Backend API: FastAPI
+- DB: PostgreSQL
+- File storage: S3互換
+- Search / embeddings: 将来拡張
+- Slide rendering: HTML/CSSベース
+- PPTX export: server-side conversion library
+
+### 17.2 設計原則
+- 正本はオブジェクトデータ（RQ / Hypothesis / Outline / Slide Spec）
+- HTML / PPTX はRenderであり、正本ではない
+- 版管理はオブジェクト履歴として保持する
+- PowerPoint編集結果の逆輸入はMVPでは扱わない
+
+---
+
+## 18. 今後の拡張候補
+- AIによるEvidence coverage判定
+- AIによるレビュー分類
+- AIによる同期提案文の自動生成
+- 自動インタビューガイド生成
+- グラフDBによる高度なトレース
+- Notion / Google Drive / Slack連携
+- PDF出力最適化
+
+---
+
+## 19. まず最初に切るべき開発単位
+### Phase 1
+- プロジェクト管理
+- RQ / Hypothesis / Source / Note
+- Outline Editor
+
+### Phase 2
+- Slide Spec / HTML Preview
+- Review / Decision
+- Gap / Task
+
+### Phase 3
+- Interview Workspace
+- Sync / Impact Management
+- PPTX Export
+
+---
+
+## 20. 一言でのMVP定義
+**HDD MVPは、問い・仮説・根拠・骨子・スライド・レビューを接続し、レビュー起点の手戻りを上流まで管理できる最小の知的生産OSである。**
+
+---
+
+## 21. REST APIドラフト（MVP）
+
+### 21.1 API設計方針
+- ベースパスは `/api/v1` とする
+- 認証はログイン済みユーザー前提。MVPでは Bearer token or session のどちらでもよいが、API仕様上は `current user` を返す `/me` を用意する
+- レスポンスは JSON を基本とする
+- 一覧取得は `items` 配列と `page` / `page_size` / `total` を返す
+- 更新系は楽観ロックのため `updated_at` または `revision_no` を送れる設計が望ましい
+- polymorphic target は `object_type` + `object_id` で表現する
+- 画面で必要な集約データは、過度なN+1を避けるため専用の `summary` / `board` API を持つ
+
+### 21.2 共通レスポンス形式
+#### Success
+```json
+{
+  "data": {},
+  "meta": {
+    "request_id": "req_123"
+  }
+}
+```
+
+#### List
+```json
+{
+  "data": {
+    "items": [],
+    "page": 1,
+    "page_size": 20,
+    "total": 135
+  },
+  "meta": {
+    "request_id": "req_123"
+  }
+}
+```
+
+#### Error
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "title is required",
+    "details": {
+      "field": "title"
+    }
+  },
+  "meta": {
+    "request_id": "req_123"
+  }
+}
+```
+
+### 21.3 認証・ユーザー
+#### GET /me
+現在ユーザー情報を返す。
+
+**response**
+```json
+{
+  "data": {
+    "id": "usr_1",
+    "name": "Hayami",
+    "email": "hayami@example.com",
+    "system_role": "user"
+  }
+}
+```
+
+---
+
+### 21.4 Workspace / Project
+#### GET /workspaces
+参加中ワークスペース一覧。
+
+#### POST /workspaces
+ワークスペース作成。
+
+**request**
+```json
+{
+  "name": "Ember Research",
+  "description": "HDD workspace"
+}
+```
+
+#### GET /workspaces/{workspace_id}/projects
+ワークスペース配下プロジェクト一覧。
+
+#### POST /projects
+プロジェクト作成。
+
+**request**
+```json
+{
+  "workspace_id": "ws_1",
+  "title": "EV充電事業 仮説検証提案",
+  "description": "役員会向け資料作成",
+  "objective": "事業仮説の妥当性確認",
+  "audience": "役員会",
+  "deliverable_type": "proposal_deck",
+  "phase": "research"
+}
+```
+
+**response**
+```json
+{
+  "data": {
+    "id": "prj_1",
+    "workspace_id": "ws_1",
+    "title": "EV充電事業 仮説検証提案",
+    "phase": "research",
+    "status": "active"
+  }
+}
+```
+
+#### GET /projects/{project_id}
+プロジェクト詳細。
+
+#### PATCH /projects/{project_id}
+プロジェクト更新。
+
+#### GET /projects/{project_id}/dashboard
+ダッシュボード用集約データ。
+
+**response**
+```json
+{
+  "data": {
+    "project": {
+      "id": "prj_1",
+      "title": "EV充電事業 仮説検証提案",
+      "objective": "事業仮説の妥当性確認",
+      "audience": "役員会",
+      "phase": "outline_review"
+    },
+    "counts": {
+      "open_rq": 4,
+      "hypotheses": 7,
+      "validated_hypotheses": 2,
+      "open_gaps": 6,
+      "open_tasks": 5,
+      "drift_alerts": 2
+    },
+    "drift_alerts": [
+      {
+        "id": "sync_1",
+        "summary": "Slide S-05 changed, Outline O-03 not synced"
+      }
+    ],
+    "recent_activity": [
+      {
+        "type": "review_created",
+        "label": "Review CR-11 created",
+        "at": "2026-03-06T10:00:00Z"
+      }
+    ]
+  }
+}
+```
+
+---
+
+### 21.5 Research Question (RQ)
+#### GET /projects/{project_id}/research-questions
+RQ一覧。`view=tree` で階層返却。
+
+**query params**
+- `view=tree|flat`
+- `status=open|in-progress|answered|blocked`
+
+#### POST /projects/{project_id}/research-questions
+RQ作成。
+
+**request**
+```json
+{
+  "parent_rq_id": null,
+  "code": "RQ-02",
+  "title": "顧客が本当に困っているのは何か?",
+  "description": "導入時と運用時のどちらが主課題かを明らかにする",
+  "priority": "high"
+}
+```
+
+#### GET /research-questions/{rq_id}
+RQ詳細。
+- 関連仮説
+- 関連証拠件数
+- 未解決Gap件数
+を含める。
+
+#### PATCH /research-questions/{rq_id}
+RQ更新。
+
+#### GET /research-questions/{rq_id}/board
+RQボード用集約。
+
+**response**
+```json
+{
+  "data": {
+    "rq": {
+      "id": "rq_2",
+      "code": "RQ-02",
+      "title": "顧客が本当に困っているのは何か?",
+      "status": "in-progress"
+    },
+    "linked_hypotheses": [
+      {
+        "id": "hyp_2",
+        "code": "H-02",
+        "statement": "運用負荷が本質課題",
+        "confidence_score": 0.65,
+        "status": "plausible"
+      }
+    ],
+    "evidence_summary": {
+      "supporting_extracts": 3,
+      "counter_extracts": 1
+    },
+    "open_gaps": 2,
+    "open_tasks": 1
+  }
+}
+```
+
+---
+
+### 21.6 Sources / Extracts / Notes
+#### GET /projects/{project_id}/sources
+Source一覧。
+
+**query params**
+- `source_type=pdf|url|transcript|memo`
+- `q=keyword`
+
+#### POST /projects/{project_id}/sources
+Source登録。
+
+**request**
+```json
+{
+  "source_type": "url",
+  "title": "競合Aのリリース",
+  "description": "競合Aの最新機能発表",
+  "url": "https://example.com/release",
+  "published_at": "2026-03-01T00:00:00Z",
+  "meta_json": {
+    "tags": ["competitor", "release"]
+  }
+}
+```
+
+#### GET /sources/{source_id}
+Source詳細。
+- 抜粋一覧
+- 関連仮説数
+- 関連骨子 / スライド数
+を含む。
+
+#### PATCH /sources/{source_id}
+Source更新。
+
+#### POST /sources/{source_id}/extracts
+Source配下にExtract作成。
+
+**request**
+```json
+{
+  "extract_type": "fact",
+  "title": "運用負荷に関する記述",
+  "content": "現場では保守運用の負荷が最も高い",
+  "location_ref": "p.14",
+  "confidence": 0.9
+}
+```
+
+#### GET /projects/{project_id}/extracts
+Extract一覧。
+
+#### GET /extracts/{extract_id}
+Extract詳細。
+
+#### PATCH /extracts/{extract_id}
+Extract更新。
+
+#### POST /projects/{project_id}/notes
+Note作成。
+
+**request**
+```json
+{
+  "note_type": "thinking_memo",
+  "title": "顧客課題仮説メモ",
+  "content": "導入時コストよりも運用設計不足が課題ではないか"
+}
+```
+
+#### GET /projects/{project_id}/notes
+Note一覧。
+
+#### GET /notes/{note_id}
+Note詳細。
+
+#### PATCH /notes/{note_id}
+Note更新。
+
+#### GET /projects/{project_id}/evidence-board
+Evidence画面用集約データ。
+
+**response**
+```json
+{
+  "data": {
+    "sources": [],
+    "extracts": [],
+    "notes": [],
+    "coverage": {
+      "overall": 0.68,
+      "missing_for": [
+        {"object_type": "outline_block", "object_id": "ob_3", "label": "O-03"},
+        {"object_type": "slide", "object_id": "s_5", "label": "S-05"}
+      ]
+    }
+  }
+}
+```
+
+---
+
+### 21.7 Hypotheses
+#### GET /projects/{project_id}/hypotheses
+仮説一覧。
+
+**query params**
+- `status=draft|plausible|validated|weakened|rejected`
+- `rq_id=rq_2`
+
+#### POST /projects/{project_id}/hypotheses
+仮説作成。
+
+**request**
+```json
+{
+  "code": "H-02",
+  "statement": "運用負荷が本質課題",
+  "rationale": "既存資料とヒアリングメモから導入時コストより運用負荷が多く言及されている",
+  "confidence_score": 0.65,
+  "status": "plausible",
+  "priority": "high"
+}
+```
+
+#### GET /hypotheses/{hypothesis_id}
+仮説詳細。
+- supporting / counter evidence
+- linked RQ
+- linked outline blocks
+- related tasks
+を含む。
+
+#### PATCH /hypotheses/{hypothesis_id}
+仮説更新。
+
+#### GET /hypotheses/{hypothesis_id}/revisions
+仮説版履歴。
+
+#### POST /hypotheses/{hypothesis_id}/revisions
+明示的にスナップショットを切る。
+
+**request**
+```json
+{
+  "change_reason": "Interview IT-04 を踏まえて confidence を更新"
+}
+```
+
+---
+
+### 21.8 Outline / Outline Blocks
+#### GET /projects/{project_id}/outlines
+骨子一覧。
+
+#### POST /projects/{project_id}/outlines
+骨子作成。
+
+**request**
+```json
+{
+  "title": "EV充電事業 提案骨子",
+  "description": "役員会向けの構成案"
+}
+```
+
+#### GET /outlines/{outline_id}
+骨子詳細。
+
+#### PATCH /outlines/{outline_id}
+骨子更新。
+
+#### GET /outlines/{outline_id}/blocks
+骨子ブロック一覧。
+
+#### POST /outlines/{outline_id}/blocks
+骨子ブロック作成。
+
+**request**
+```json
+{
+  "parent_block_id": null,
+  "block_type": "section",
+  "heading": "提案価値",
+  "key_message": "提供価値は運用統合にある",
+  "body_md": "運用負荷の削減、可視化、標準化を訴求する",
+  "sort_order": 3
+}
+```
+
+#### PATCH /outline-blocks/{block_id}
+骨子ブロック更新。
+
+#### POST /outline-blocks/reorder
+骨子ブロック並び替え。
+
+**request**
+```json
+{
+  "outline_id": "out_1",
+  "items": [
+    {"id": "ob_1", "sort_order": 1},
+    {"id": "ob_2", "sort_order": 2},
+    {"id": "ob_3", "sort_order": 3}
+  ]
+}
+```
+
+#### GET /outlines/{outline_id}/board
+Outline Editor用集約データ。
+
+**response**
+```json
+{
+  "data": {
+    "outline": {
+      "id": "out_1",
+      "title": "EV充電事業 提案骨子"
+    },
+    "blocks": [],
+    "sync_summary": {
+      "drifted_blocks": 1
+    },
+    "linked_slides": [
+      {"block_id": "ob_3", "slide_ids": ["s_4", "s_5", "s_6"]}
+    ]
+  }
+}
+```
+
+#### GET /outlines/{outline_id}/revisions
+骨子版履歴。
+
+---
+
+### 21.9 Slide Deck / Slides / Preview / Export
+#### GET /projects/{project_id}/slide-decks
+デッキ一覧。
+
+#### POST /projects/{project_id}/slide-decks
+デッキ作成。
+
+**request**
+```json
+{
+  "title": "EV充電事業 提案資料",
+  "description": "役員会向け deck",
+  "theme_name": "default"
+}
+```
+
+#### GET /slide-decks/{deck_id}
+デッキ詳細。
+
+#### PATCH /slide-decks/{deck_id}
+デッキ更新。
+
+#### GET /slide-decks/{deck_id}/slides
+スライド一覧。
+
+#### POST /slide-decks/{deck_id}/slides
+スライド作成。
+
+**request**
+```json
+{
+  "slide_no": 5,
+  "title": "提供価値",
+  "takeaway": "提供価値は単なる導入ではなく運用統合",
+  "layout_type": "two_column",
+  "speaker_notes": "運用負荷の削減を中心に説明"
+}
+```
+
+#### GET /slides/{slide_id}
+スライド詳細。
+- slide_blocks
+- linked outline blocks
+- linked hypotheses
+- linked sources / extracts
+- sync_state
+を含む。
+
+#### PATCH /slides/{slide_id}
+スライド更新。
+
+#### POST /slides/{slide_id}/blocks
+スライドブロック追加。
+
+#### PATCH /slide-blocks/{block_id}
+スライドブロック更新。
+
+#### POST /slides/reorder
+スライド並び替え。
+
+#### POST /slide-decks/{deck_id}/preview
+HTML preview 生成。
+
+**response**
+```json
+{
+  "data": {
+    "deck_id": "deck_1",
+    "preview_html": "<html>...</html>",
+    "generated_at": "2026-03-06T10:00:00Z"
+  }
+}
+```
+
+#### POST /slide-decks/{deck_id}/export
+PPTX export 実行。
+
+**request**
+```json
+{
+  "format": "pptx"
+}
+```
+
+**response**
+```json
+{
+  "data": {
+    "render_id": "rnd_1",
+    "status": "queued"
+  }
+}
+```
+
+#### GET /renders/{render_id}
+Exportジョブ状態取得。
+
+**response**
+```json
+{
+  "data": {
+    "id": "rnd_1",
+    "render_type": "pptx",
+    "status": "completed",
+    "file_path": "/renders/deck_1_v5.pptx"
+  }
+}
+```
+
+#### GET /slides/{slide_id}/revisions
+スライド版履歴。
+
+---
+
+### 21.10 Reviews / Review Comments / Decisions
+#### GET /projects/{project_id}/reviews
+レビュー一覧。
+
+#### POST /projects/{project_id}/reviews
+レビュー作成。
+
+**request**
+```json
+{
+  "review_type": "outline_review",
+  "title": "骨子レビュー #1",
+  "description": "役員会向けの論点レビュー",
+  "reviewer_user_id": "usr_2"
+}
+```
+
+#### GET /reviews/{review_id}
+レビュー詳細。
+
+#### POST /reviews/{review_id}/comments
+レビューコメント作成。
+
+**request**
+```json
+{
+  "target_object_type": "slide",
+  "target_object_id": "s_5",
+  "target_subref": "block:b2",
+  "category": "Message",
+  "severity": "high",
+  "comment_text": "価値訴求が弱い"
+}
+```
+
+#### PATCH /review-comments/{comment_id}
+レビューコメント更新。
+
+#### POST /review-comments/{comment_id}/decision
+採否決定。
+
+**request**
+```json
+{
+  "decision_type": "accept",
+  "rationale": "Interview IT-04 で運用負荷の重要性が確認できたため",
+  "apply_scope": [
+    {"object_type": "hypothesis", "object_id": "hyp_2"},
+    {"object_type": "outline_block", "object_id": "ob_3"},
+    {"object_type": "slide", "object_id": "s_5"}
+  ],
+  "impact_summary": "上流の仮説と骨子も更新が必要"
+}
+```
+
+#### GET /projects/{project_id}/review-board
+Review画面用集約データ。
+
+---
+
+### 21.11 Gaps / Tasks
+#### GET /projects/{project_id}/gaps
+Gap一覧。
+
+#### POST /projects/{project_id}/gaps
+Gap作成。
+
+**request**
+```json
+{
+  "title": "顧客一次情報不足",
+  "description": "運用現場の声が不足している",
+  "gap_type": "evidence_gap",
+  "severity": "high",
+  "resolution_plan": "3社インタビュー"
+}
+```
+
+#### GET /gaps/{gap_id}
+Gap詳細。
+
+#### PATCH /gaps/{gap_id}
+Gap更新。
+
+#### GET /projects/{project_id}/tasks
+Task一覧。
+
+#### POST /projects/{project_id}/tasks
+Task作成。
+
+**request**
+```json
+{
+  "gap_id": "gap_2",
+  "task_type": "interview",
+  "title": "顧客インタビュー3件実施",
+  "description": "運用負荷の実態確認",
+  "priority": "high",
+  "assignee_user_id": "usr_1",
+  "due_date": "2026-03-15"
+}
+```
+
+#### PATCH /tasks/{task_id}
+Task更新。
+
+#### GET /projects/{project_id}/gap-task-board
+Gap/Task画面用集約データ。
+
+---
+
+### 21.12 Interviews
+#### GET /projects/{project_id}/interviews
+Interview一覧。
+
+#### POST /projects/{project_id}/interviews
+Interview作成。
+
+**request**
+```json
+{
+  "task_id": "task_12",
+  "title": "顧客A 運用担当者インタビュー",
+  "objective": "H-02 の検証",
+  "interviewee_name": "山田太郎",
+  "interviewee_role": "運用責任者",
+  "scheduled_at": "2026-03-10T01:00:00Z"
+}
+```
+
+#### GET /interviews/{interview_id}
+Interview詳細。
+- guide
+- transcript source
+- derived extracts
+- suggested updates
+を含む。
+
+#### PATCH /interviews/{interview_id}
+Interview更新。
+
+#### PUT /interviews/{interview_id}/guide
+Interview Guide保存。
+
+**request**
+```json
+{
+  "content_md": "- 現場で最も負荷が高い作業は何か
+- 導入時と運用時でどちらが大変か"
+}
+```
+
+#### POST /interviews/{interview_id}/transcript-source
+Transcript Source紐付け。
+
+**request**
+```json
+{
+  "source_id": "src_44"
+}
+```
+
+#### GET /interviews/{interview_id}/workspace
+Interview Workspace画面用集約データ。
+
+**response**
+```json
+{
+  "data": {
+    "interview": {
+      "id": "int_4",
+      "title": "顧客A 運用担当者インタビュー",
+      "objective": "H-02 の検証"
+    },
+    "guide": {
+      "content_md": "..."
+    },
+    "transcript_source": {
+      "id": "src_44",
+      "title": "Interview transcript"
+    },
+    "extracts": [
+      {
+        "id": "ext_12",
+        "content": "運用負荷が最も高い",
+        "suggested_effect": "supports H-02"
+      }
+    ],
+    "suggested_updates": [
+      {
+        "target_object_type": "hypothesis",
+        "target_object_id": "hyp_2",
+        "summary": "confidence を 0.65 から 0.78 に更新提案"
+      }
+    ]
+  }
+}
+```
+
+---
+
+### 21.13 Change Requests
+#### GET /projects/{project_id}/change-requests
+変更申請一覧。
+
+#### POST /projects/{project_id}/change-requests
+変更申請作成。
+
+**request**
+```json
+{
+  "title": "S-05価値訴求修正 + O-03同期提案",
+  "summary": "S-05 の message 指摘を受けて、骨子まで反映する",
+  "reason": "パートナーレビューで価値訴求が弱いと指摘されたため"
+}
+```
+
+#### POST /change-requests/{cr_id}/items
+変更申請アイテム追加。
+
+**request**
+```json
+{
+  "target_object_type": "slide",
+  "target_object_id": "s_5",
+  "action_type": "update",
+  "before_ref": "slide_revision:4",
+  "after_ref": "slide_revision:5",
+  "impact_summary": "Outline O-03 にも同期が必要"
+}
+```
+
+#### GET /change-requests/{cr_id}
+変更申請詳細。
+
+#### PATCH /change-requests/{cr_id}
+変更申請更新 / 承認。
+
+---
+
+### 21.14 Artifact Links / Sync Issues / Trace
+#### POST /projects/{project_id}/links
+オブジェクト間リンク作成。
+
+**request**
+```json
+{
+  "from_object_type": "extract",
+  "from_object_id": "ext_12",
+  "link_type": "supports",
+  "to_object_type": "hypothesis",
+  "to_object_id": "hyp_2",
+  "metadata_json": {
+    "strength": "strong"
+  }
+}
+```
+
+#### GET /projects/{project_id}/links
+リンク検索。
+
+**query params**
+- `from_object_type`
+- `from_object_id`
+- `to_object_type`
+- `link_type`
+
+#### GET /projects/{project_id}/sync-issues
+未同期一覧。
+
+#### POST /projects/{project_id}/sync-issues
+未同期登録。
+
+#### PATCH /sync-issues/{sync_issue_id}
+未同期の解消 / 無視 / 保留更新。
+
+#### GET /projects/{project_id}/trace
+Trace Map用データ。
+
+**query params**
+- `object_type`
+- `object_id`
+- `depth=1..3`
+
+**response**
+```json
+{
+  "data": {
+    "focus": {
+      "object_type": "slide",
+      "object_id": "s_5",
+      "label": "S-05 提供価値"
+    },
+    "nodes": [
+      {"object_type": "outline_block", "object_id": "ob_3", "label": "O-03 提案価値"},
+      {"object_type": "hypothesis", "object_id": "hyp_2", "label": "H-02 運用負荷が本質課題"}
+    ],
+    "edges": [
+      {"from_object_type": "outline_block", "from_object_id": "ob_3", "link_type": "materializes", "to_object_type": "slide", "to_object_id": "s_5"}
+    ]
+  }
+}
+```
+
+---
+
+### 21.15 Search
+#### GET /projects/{project_id}/search
+横断検索。
+
+**query params**
+- `q`
+- `object_types=source,extract,note,hypothesis,outline_block,slide`
+
+---
+
+## 22. 主要画面とAPI対応
+
+### 22.1 Project Dashboard
+**主API**
+- `GET /projects/{project_id}/dashboard`
+- `GET /projects/{project_id}`
+- `GET /projects/{project_id}/sync-issues`
+- `GET /projects/{project_id}/tasks?status=todo,doing`
+
+**主な操作**
+- クイックアクションから Source / Hypothesis / Review / Export を起動
+- ドリフトアラートから対象画面へ遷移
+
+### 22.2 Questions / Hypotheses Board
+**主API**
+- `GET /projects/{project_id}/research-questions?view=tree`
+- `GET /research-questions/{rq_id}/board`
+- `GET /projects/{project_id}/hypotheses?rq_id={rq_id}`
+- `POST /projects/{project_id}/research-questions`
+- `POST /projects/{project_id}/hypotheses`
+- `PATCH /hypotheses/{hypothesis_id}`
+
+**主な操作**
+- RQ選択
+- 仮説新規作成 / 更新
+- 根拠確認
+- Interview Guide起票
+
+### 22.3 Evidence Inbox / Note Editor
+**主API**
+- `GET /projects/{project_id}/evidence-board`
+- `GET /projects/{project_id}/sources`
+- `POST /projects/{project_id}/sources`
+- `GET /sources/{source_id}`
+- `POST /sources/{source_id}/extracts`
+- `POST /projects/{project_id}/notes`
+- `POST /projects/{project_id}/links`
+
+**主な操作**
+- Source登録
+- Extract作成
+- Note作成
+- 仮説や骨子へのリンク付与
+
+### 22.4 Outline Editor
+**主API**
+- `GET /outlines/{outline_id}/board`
+- `GET /outlines/{outline_id}/blocks`
+- `POST /outlines/{outline_id}/blocks`
+- `PATCH /outline-blocks/{block_id}`
+- `POST /outline-blocks/reorder`
+- `GET /outlines/{outline_id}/revisions`
+- `GET /projects/{project_id}/sync-issues`
+
+**主な操作**
+- 骨子編集
+- 順序変更
+- key message更新
+- linked slides確認
+- 未同期確認
+
+### 22.5 Slide Editor + HTML Preview
+**主API**
+- `GET /slide-decks/{deck_id}/slides`
+- `GET /slides/{slide_id}`
+- `POST /slide-decks/{deck_id}/slides`
+- `PATCH /slides/{slide_id}`
+- `POST /slides/{slide_id}/blocks`
+- `PATCH /slide-blocks/{block_id}`
+- `POST /slide-decks/{deck_id}/preview`
+- `POST /slide-decks/{deck_id}/export`
+- `GET /renders/{render_id}`
+
+**主な操作**
+- スライド作成 / 編集
+- HTMLプレビュー
+- Export
+- コメント起票
+- sync proposal 起票
+
+### 22.6 Review / Change Request Screen
+**主API**
+- `GET /projects/{project_id}/review-board`
+- `GET /reviews/{review_id}`
+- `POST /reviews/{review_id}/comments`
+- `POST /review-comments/{comment_id}/decision`
+- `GET /change-requests/{cr_id}`
+- `POST /projects/{project_id}/change-requests`
+- `POST /change-requests/{cr_id}/items`
+- `PATCH /change-requests/{cr_id}`
+
+**主な操作**
+- コメント追加
+- 分類と重要度設定
+- 採否と理由入力
+- 変更申請作成
+
+### 22.7 Gap & Task Board
+**主API**
+- `GET /projects/{project_id}/gap-task-board`
+- `GET /projects/{project_id}/gaps`
+- `POST /projects/{project_id}/gaps`
+- `GET /projects/{project_id}/tasks`
+- `POST /projects/{project_id}/tasks`
+- `PATCH /gaps/{gap_id}`
+- `PATCH /tasks/{task_id}`
+
+**主な操作**
+- Gap登録
+- Task起票
+- 状態更新
+- 関連仮説 / 骨子 / スライド確認
+
+### 22.8 Interview Workspace
+**主API**
+- `GET /projects/{project_id}/interviews`
+- `POST /projects/{project_id}/interviews`
+- `GET /interviews/{interview_id}/workspace`
+- `PATCH /interviews/{interview_id}`
+- `PUT /interviews/{interview_id}/guide`
+- `POST /interviews/{interview_id}/transcript-source`
+- `POST /sources/{source_id}/extracts`
+- `POST /projects/{project_id}/links`
+
+**主な操作**
+- Guide作成
+- transcript紐付け
+- interview extract作成
+- 仮説更新提案
+
+### 22.9 Trace / Graph Map
+**主API**
+- `GET /projects/{project_id}/trace?object_type=...&object_id=...`
+- `GET /projects/{project_id}/links`
+- `GET /projects/{project_id}/sync-issues`
+
+**主な操作**
+- 特定スライドや仮説から上流 / 下流を辿る
+- ドリフト箇所確認
+- 根拠追跡
+
+---
+
+## 23. フロントエンド実装のためのView Model指針
+### 23.1 画面で使う集約APIを優先する理由
+MVPでは、すべてを純粋CRUDの組み合わせで解こうとすると画面側の結合が強くなり、初期開発が遅くなる。したがって以下の画面には専用集約APIを持たせる。
+- dashboard
+- research question board
+- evidence board
+- outline board
+- review board
+- gap/task board
+- interview workspace
+- trace
+
+### 23.2 画面内状態の責務
+- **一覧 + 詳細の2ペイン画面** は、左側一覧を query ベース、右側詳細を selected id ベースで取得
+- **編集** は optimistic update ではなく、MVPでは save 明示型でよい
+- **preview / export** は非同期ジョブ前提で扱う
+- **decision / sync resolution** のような重要操作は、モーダルで理由入力を必須にする
+
+### 23.3 API命名ルール
+- 複数形 resource を基本とする
+- 画面専用集約は `/board` `/dashboard` `/workspace` `/trace` を使う
+- 将来 GraphQL 導入余地はあるが、MVPは REST に統一する
+
+---
+
+## 24. API実装優先順位（MVP）
+### Phase 1: 土台
+- `/me`
+- `/projects`
+- `/projects/{id}/dashboard`
+- `/projects/{id}/research-questions`
+- `/projects/{id}/sources`
+- `/sources/{id}/extracts`
+- `/projects/{id}/notes`
+- `/projects/{id}/hypotheses`
+- `/projects/{id}/links`
+
+### Phase 2: 骨子
+- `/projects/{id}/outlines`
+- `/outlines/{id}/blocks`
+- `/outline-blocks/{id}`
+- `/outlines/{id}/board`
+- `/outlines/{id}/revisions`
+
+### Phase 3: スライド
+- `/projects/{id}/slide-decks`
+- `/slide-decks/{id}/slides`
+- `/slides/{id}`
+- `/slides/{id}/blocks`
+- `/slide-decks/{id}/preview`
+- `/slide-decks/{id}/export`
+- `/renders/{id}`
+
+### Phase 4: レビュー / Gap / Interview
+- `/projects/{id}/reviews`
+- `/reviews/{id}/comments`
+- `/review-comments/{id}/decision`
+- `/projects/{id}/gaps`
+- `/projects/{id}/tasks`
+- `/projects/{id}/interviews`
+- `/interviews/{id}/guide`
+- `/interviews/{id}/workspace`
+
+### Phase 5: Trace / Sync
+- `/projects/{id}/sync-issues`
+- `/projects/{id}/trace`
+- `/projects/{id}/change-requests`
+
+---
+
+## 25. Codexに渡すときの最小実装指示の形
+```text
+Build a monorepo app for HDD MVP.
+
+Backend:
+- FastAPI
+- PostgreSQL
+- SQLAlchemy or Prisma alternative for Python
+- REST APIs following the spec in sections 21-24
+
+Frontend:
+- Next.js App Router
+- TypeScript
+- shadcn/ui
+- Left navigation + 2-pane workspace layouts
+
+Implement phases in this order:
+1. Projects / RQ / Sources / Extracts / Notes / Hypotheses / Links
+2. Outlines / Outline blocks / Outline board / Revisions
+3. Slide decks / Slides / Slide blocks / HTML preview / PPTX export
+4. Reviews / Review comments / Decisions / Gaps / Tasks / Interviews
+5. Sync issues / Trace / Change requests
+
+Important constraints:
+- claims are not separate in MVP; use outline_blocks.key_message
+- renders are deck-level persistent objects
+- core artifact link types are validated, others fall back to relates_to
+- revisions are per-object tables
+- comments require category, decision requires rationale
+```
+
+---
+
+## 26. MVPバックログ
+
+### 26.1 バックログ設計方針
+- バックログは **Epic → Feature / User Story → Task** の3階層で管理する
+- MVPでは `Must / Should / Could` で優先度を切る
+- 受入基準は User Story 単位で定義する
+- TDD前提のため、各 Story に対して `Domain Test / API Contract Test / UI or E2E Test` の対象を明記する
+
+### 26.2 MVP対象Epic
+- **Epic 0**: 基盤 / 開発環境 / 認証
+- **Epic 1**: Project / Dashboard
+- **Epic 2**: RQ / Source / Extract / Note / Hypothesis
+- **Epic 3**: Outline / Outline Block / Revisions
+- **Epic 4**: Slide Deck / Slide / Preview / Export
+- **Epic 5**: Review / Decision / Change Request
+- **Epic 6**: Gap / Task / Interview
+- **Epic 7**: Sync / Trace / Search
+
+### 26.3 Epic別バックログ
+
+#### Epic 0: 基盤 / 開発環境 / 認証
+##### E0-US01 Monorepo / 開発基盤を作る
+- **優先度**: Must
+- **内容**: Frontend / Backend / DB / migration / test runner のひな形を作成する
+- **受入基準**:
+  1. Frontend と Backend がそれぞれ起動できる
+  2. DB migration をローカルで実行できる
+  3. CIで lint / unit test が走る
+- **主テスト**: CI smoke, setup test
+
+##### E0-US02 現在ユーザー取得APIを作る
+- **優先度**: Must
+- **内容**: `/api/v1/me` を実装する
+- **受入基準**:
+  1. 認証済みで current user を返す
+  2. 未認証時は 401 を返す
+- **主テスト**: API contract
+
+##### E0-US03 共通エラーレスポンスを実装する
+- **優先度**: Must
+- **内容**: バリデーションエラー / not found / unauthorized の共通フォーマットを実装する
+- **受入基準**:
+  1. エラー時に `code / message / details` を返す
+  2. request_id を含む
+- **主テスト**: API contract
+
+#### Epic 1: Project / Dashboard
+##### E1-US01 プロジェクトを作成できる
+- **優先度**: Must
+- **内容**: Project 作成 / 詳細取得 / 更新
+- **受入基準**:
+  1. タイトル、目的、対象読者、成果物タイプを登録できる
+  2. 作成後に project id が返る
+  3. 必須項目不足時は validation error
+- **主テスト**: Domain + API contract
+
+##### E1-US02 プロジェクト一覧を閲覧できる
+- **優先度**: Must
+- **内容**: Workspace 配下の Project 一覧取得
+- **受入基準**:
+  1. 所属 Project が一覧表示される
+  2. 少なくとも title / phase / status を返す
+- **主テスト**: API contract + UI component
+
+##### E1-US03 Dashboard で進捗サマリを確認できる
+- **優先度**: Must
+- **内容**: open RQ、仮説数、Gap数、drift alert を返す
+- **受入基準**:
+  1. counts が返る
+  2. drift alerts の一覧が返る
+  3. recent activity が返る
+- **主テスト**: API contract + E2E happy path
+
+#### Epic 2: RQ / Source / Extract / Note / Hypothesis
+##### E2-US01 RQを作成・更新できる
+- **優先度**: Must
+- **受入基準**:
+  1. 親子構造付きでRQを登録できる
+  2. status を open / in-progress / answered / blocked から選べる
+  3. tree表示用取得ができる
+- **主テスト**: Domain + API contract
+
+##### E2-US02 Sourceを登録できる
+- **優先度**: Must
+- **受入基準**:
+  1. url / pdf metadata / transcript metadata を登録できる
+  2. typeごとに必要項目が保存される
+  3. Source詳細から関連Extract一覧が見える
+- **主テスト**: Domain + API contract
+
+##### E2-US03 ExtractをSourceから作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. source_id を指定してextractを作成できる
+  2. extract_type と content が必須
+  3. source詳細に作成したextractが表示される
+- **主テスト**: Domain + API contract + UI component
+
+##### E2-US04 Noteを作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. thinking_memo などの種別で作成できる
+  2. Note 一覧に表示される
+- **主テスト**: API contract
+
+##### E2-US05 仮説を作成・更新できる
+- **優先度**: Must
+- **受入基準**:
+  1. statement、status、confidence_score を保存できる
+  2. status は draft / plausible / validated / weakened / rejected のみ許可
+  3. 仮説詳細に関連RQ / 証拠件数 / 関連タスクが表示される
+- **主テスト**: Domain + API contract
+
+##### E2-US06 Evidence / Note / Hypothesis 間にリンクを張れる
+- **優先度**: Must
+- **受入基準**:
+  1. core link type でリンク作成できる
+  2. 不正な core link の組み合わせは拒否される
+  3. `relates_to` は柔軟に作成できる
+- **主テスト**: Domain rules + API contract
+
+##### E2-US07 Evidence Board を閲覧できる
+- **優先度**: Should
+- **受入基準**:
+  1. Source / Extract / Note を1画面で見られる
+  2. coverage の missing target が見える
+- **主テスト**: API contract + UI component
+
+#### Epic 3: Outline / Outline Block / Revisions
+##### E3-US01 Outline を作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. project配下にoutlineを作成できる
+  2. title が必須
+- **主テスト**: API contract
+
+##### E3-US02 Outline Block を追加・編集できる
+- **優先度**: Must
+- **受入基準**:
+  1. heading / key_message / body_md / sort_order を保存できる
+  2. parent-child 構造を持てる
+  3. block更新が可能
+- **主テスト**: Domain + API contract
+
+##### E3-US03 Outline Block を並び替えできる
+- **優先度**: Must
+- **受入基準**:
+  1. reorder API で sort_order が更新される
+  2. 同一outline内で並び順が反映される
+- **主テスト**: Domain + API contract
+
+##### E3-US04 Outline Revision を保存できる
+- **優先度**: Must
+- **受入基準**:
+  1. change_reason 付きで revision を切れる
+  2. revision一覧を取得できる
+- **主テスト**: Domain + API contract
+
+##### E3-US05 Outline Board を閲覧できる
+- **優先度**: Must
+- **受入基準**:
+  1. blocks、linked slides、sync summary を返す
+  2. drifted block 数が見える
+- **主テスト**: API contract + UI component
+
+#### Epic 4: Slide Deck / Slide / Preview / Export
+##### E4-US01 Slide Deck を作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. title付きでdeckを作成できる
+  2. theme_name を任意で保存できる
+- **主テスト**: API contract
+
+##### E4-US02 Slide を作成・編集できる
+- **優先度**: Must
+- **受入基準**:
+  1. slide_no / title / takeaway / layout_type を保存できる
+  2. speaker_notes を更新できる
+  3. slide詳細取得で linked outline / linked hypothesis / sync_state が返る
+- **主テスト**: Domain + API contract
+
+##### E4-US03 Slide Block を追加・編集できる
+- **優先度**: Must
+- **受入基準**:
+  1. block_type と content_json を保存できる
+  2. sort_order を持てる
+- **主テスト**: API contract
+
+##### E4-US04 Slide を並び替えできる
+- **優先度**: Must
+- **受入基準**:
+  1. reorder API で slide_no が更新される
+  2. deck内の順序が一意に保たれる
+- **主テスト**: Domain + API contract
+
+##### E4-US05 HTML Preview を生成できる
+- **優先度**: Must
+- **受入基準**:
+  1. preview API で HTML が返る
+  2. deck内のスライド情報が反映される
+- **主テスト**: API contract + snapshot test
+
+##### E4-US06 PPTX Export を実行できる
+- **優先度**: Must
+- **受入基準**:
+  1. export 実行で render job が作成される
+  2. render status を取得できる
+  3. completed 時に file_path が返る
+- **主テスト**: API contract + async job test
+
+##### E4-US07 Slide Revision を保存できる
+- **優先度**: Should
+- **受入基準**:
+  1. revision 一覧を取得できる
+  2. change_reason を保存できる
+- **主テスト**: API contract
+
+#### Epic 5: Review / Decision / Change Request
+##### E5-US01 Review を作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. review_type と title で作成できる
+  2. reviewer を指定できる
+- **主テスト**: API contract
+
+##### E5-US02 Review Comment を追加できる
+- **優先度**: Must
+- **受入基準**:
+  1. target_object_type / id を指定できる
+  2. category は必須
+  3. severity は必須
+- **主テスト**: Domain + API contract
+
+##### E5-US03 Review Comment に対し Decision を記録できる
+- **優先度**: Must
+- **受入基準**:
+  1. decision_type を accept / reject / hold で登録できる
+  2. rationale は必須
+  3. review_comment ごとに最大1件のみ
+- **主テスト**: Domain rules + API contract
+
+##### E5-US04 Change Request を作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. title / summary / reason を保存できる
+  2. item を複数持てる
+- **主テスト**: API contract
+
+##### E5-US05 Review Board を閲覧できる
+- **優先度**: Should
+- **受入基準**:
+  1. open comment / decided / pending を一覧できる
+  2. object type ごとに絞り込みできる
+- **主テスト**: API contract + UI component
+
+#### Epic 6: Gap / Task / Interview
+##### E6-US01 Gap を作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. title / gap_type / severity / resolution_plan を保存できる
+  2. status を管理できる
+- **主テスト**: API contract
+
+##### E6-US02 Task を作成できる
+- **優先度**: Must
+- **受入基準**:
+  1. task_type / title / priority を保存できる
+  2. gap_id を任意で紐づけられる
+  3. assignee / due_date を設定できる
+- **主テスト**: API contract
+
+##### E6-US03 Interview を作成・更新できる
+- **優先度**: Must
+- **受入基準**:
+  1. objective を持つ interview を作れる
+  2. interviewee 情報を保存できる
+  3. task から起票できる
+- **主テスト**: API contract
+
+##### E6-US04 Interview Guide を保存できる
+- **優先度**: Must
+- **受入基準**:
+  1. 1 interview に対し guide は1件
+  2. content_md を保存・更新できる
+- **主テスト**: Domain + API contract
+
+##### E6-US05 Transcript Source を紐づけられる
+- **優先度**: Must
+- **受入基準**:
+  1. interview に source を transcript として紐づけられる
+  2. interview workspace で表示される
+- **主テスト**: API contract
+
+##### E6-US06 Interview Workspace を閲覧できる
+- **優先度**: Should
+- **受入基準**:
+  1. guide / transcript / extracts / suggested updates を返す
+- **主テスト**: API contract + UI component
+
+#### Epic 7: Sync / Trace / Search
+##### E7-US01 Sync Issue を作成・更新できる
+- **優先度**: Must
+- **受入基準**:
+  1. source object と affected object を指定できる
+  2. status を open / resolved / ignored / hold で更新できる
+- **主テスト**: Domain + API contract
+
+##### E7-US02 Project単位で Sync Issue 一覧を見られる
+- **優先度**: Must
+- **受入基準**:
+  1. open の未同期一覧が取得できる
+  2. Dashboard に件数反映される
+- **主テスト**: API contract + E2E
+
+##### E7-US03 Trace Map 用データを取得できる
+- **優先度**: Should
+- **受入基準**:
+  1. focus node、nodes、edges を返す
+  2. depth 指定ができる
+- **主テスト**: API contract
+
+##### E7-US04 横断検索できる
+- **優先度**: Could
+- **受入基準**:
+  1. q と object_types で検索できる
+  2. 少なくとも title / content を対象に検索できる
+- **主テスト**: API contract
+
+### 26.4 リリース順序（推奨）
+#### Release 0: 開発土台
+- E0-US01, E0-US02, E0-US03
+
+#### Release 1: 問い・根拠・仮説
+- E1-US01, E1-US02, E1-US03
+- E2-US01, E2-US02, E2-US03, E2-US04, E2-US05, E2-US06
+
+#### Release 2: 骨子
+- E3-US01, E3-US02, E3-US03, E3-US04, E3-US05
+
+#### Release 3: スライド
+- E4-US01, E4-US02, E4-US03, E4-US04, E4-US05, E4-US06
+
+#### Release 4: レビュー
+- E5-US01, E5-US02, E5-US03, E5-US04
+
+#### Release 5: ギャップ・インタビュー・同期
+- E6-US01, E6-US02, E6-US03, E6-US04, E6-US05
+- E7-US01, E7-US02
+
+#### Release 6: 使い勝手向上
+- E2-US07, E5-US05, E6-US06, E7-US03, E7-US04, E4-US07
+
+---
+
+## 27. TDD方針と受入基準の置き方
+
+### 27.1 結論
+**はい、ここで受入基準を設定してよい。むしろ設定すべき。**
+ただし、TDDで必要なのは受入基準だけではない。HDD MVPでは、次の3層でテストを設計する。
+
+1. **受入基準（Story Acceptance Criteria）**
+   - ユーザー視点で「何ができれば完成か」を定義する
+2. **API契約テスト（Contract Test）**
+   - 入力、出力、ステータスコード、バリデーションを固定する
+3. **ドメインルールテスト（Domain Test）**
+   - 業務ルール、状態遷移、一意制約、必須項目などを守る
+
+必要に応じて、少数の **E2Eテスト** と **スナップショットテスト** を足す。
+
+### 27.2 TDDの粒度
+#### A. Domain TDD
+対象:
+- hypothesis status の許容値
+- review comment に category 必須
+- decision は comment ごとに1件まで
+- interview guide は interview ごとに1件
+- reorder 時の sort_order 整合
+- core link type の許容組み合わせ
+
+#### B. API TDD
+対象:
+- POST /projects
+- POST /projects/{id}/hypotheses
+- POST /reviews/{id}/comments
+- POST /review-comments/{id}/decision
+- POST /slide-decks/{id}/export
+- GET /projects/{id}/dashboard
+など
+
+#### C. UI / E2E TDD
+対象:
+- プロジェクト作成 → RQ作成 → 仮説作成
+- Outline Block 作成 → Slide 作成 → Preview
+- Review Comment 作成 → Decision 登録 → Sync Issue 発生
+
+### 27.3 受入基準の書き方
+受入基準は、少なくとも次の形で書く。
+- 前提条件
+- 操作
+- 期待結果
+
+例:
+```text
+Story: Review Comment に Decision を記録できる
+
+前提:
+- review が存在する
+- review comment が1件存在する
+
+操作:
+- user が decision_type=accept, rationale付きで decision を登録する
+
+期待結果:
+- decision が保存される
+- review comment の status が decided になる
+- decision が2件目としては登録できない
+```
+
+### 27.4 Gherkinで書くなら
+```gherkin
+Scenario: Accept a review comment
+  Given a review exists
+  And a review comment exists with category "Message"
+  When the user submits a decision with type "accept" and rationale "validated by interview"
+  Then the decision should be saved
+  And the review comment status should become "decided"
+  And a second decision for the same review comment should be rejected
+```
+
+### 27.5 MVPで最低限用意すべきテストの層
+#### Must
+- Domain test
+- API contract test
+
+#### Should
+- 主要導線の E2E
+
+#### Could
+- UI component test
+- HTML preview snapshot test
+
+### 27.6 テストピラミッドの推奨配分
+- Domain / Unit: 60%
+- API / Integration: 30%
+- E2E: 10%
+
+理由: このプロダクトは関係性と状態遷移が多いため、UIよりもドメインルールの破綻が危険だから。
+
+### 27.7 受入基準だけでは足りない理由
+受入基準は「期待する振る舞い」を定義するが、以下まではカバーしにくい。
+- データ整合性
+- 不正状態の防止
+- link_type の妥当性
+- revision 保存タイミング
+- 重複Decisionの防止
+
+したがって、**受入基準は入口、TDDの本体はドメインルールの自動テスト** と考えるのがよい。
+
+---
+
+## 28. 最初に書くべきテストケース（推奨）
+
+### 28.1 Domain Test
+1. Project 作成時に title が必須
+2. Hypothesis status は許可値のみ
+3. Review Comment category は必須
+4. Decision は review_comment ごとに1件まで
+5. Interview Guide は interview ごとに1件まで
+6. core link type の不正組み合わせは拒否
+7. Outline reorder で sort_order 重複が起きない
+8. Slide reorder で slide_no 重複が起きない
+9. Sync Issue status は許可値のみ
+10. revision 作成時に change_reason が保存される
+
+### 28.2 API Contract Test
+1. GET /me
+2. POST /projects
+3. GET /projects/{id}/dashboard
+4. POST /projects/{id}/research-questions
+5. POST /projects/{id}/hypotheses
+6. POST /projects/{id}/sources
+7. POST /sources/{id}/extracts
+8. POST /outlines/{id}/blocks
+9. POST /slide-decks/{id}/slides
+10. POST /reviews/{id}/comments
+11. POST /review-comments/{id}/decision
+12. POST /projects/{id}/gaps
+13. POST /projects/{id}/tasks
+14. POST /projects/{id}/interviews
+15. POST /slide-decks/{id}/export
+
+### 28.3 E2E Test
+1. Project作成 → RQ作成 → 仮説作成
+2. Source登録 → Extract作成 → Hypothesisへlink
+3. Outline作成 → Block追加 → Slide作成 → Preview
+4. Review comment追加 → Decision登録
+5. Gap作成 → Task作成 → Interview起票
+
+---
+
+## 29. Codexに渡す次の指示（TDD前提）
+```text
+Use TDD for HDD MVP.
+
+For each user story:
+1. write domain tests for business rules
+2. write API contract tests
+3. implement backend
+4. add minimal frontend integration
+5. add E2E only for major flows
+
+Start with these stories:
+- project create
+- research question create/list
+- source create
+- extract create from source
+- hypothesis create/update
+- artifact link create with core link validation
+- outline create/block create/reorder
+
+Important rules to test first:
+- review comment requires category and severity
+- decision requires rationale and is unique per review comment
+- hypothesis status must be valid
+- interview guide is unique per interview
+- invalid core artifact links are rejected
+- reorder keeps unique ordering
+```
+
+---
+
+## 30. Sprint 1 詳細ストーリー
+
+### 30.1 Sprint 1 の目的
+Sprint 1 では、HDDの最小ループである **問い → 根拠 → 仮説 → 骨子** を成立させる。
+
+### 30.2 Sprint 1 の完了条件
+以下が1つのプロジェクト内で実行できること。
+1. Project を作成できる
+2. Research Question を作成・一覧表示できる
+3. Source を登録できる
+4. Source から Extract を作成できる
+5. Hypothesis を作成・更新できる
+6. Extract / Note / Hypothesis / RQ 間に Link を張れる
+7. Outline を作成し、Outline Block を追加・並び替えできる
+
+### 30.3 Sprint 1 の対象外
+- Dashboard 集約表示
+- Slide Deck / Preview / Export
+- Review / Decision
+- Gap / Task / Interview
+- Sync Issue / Trace Map
+
+---
+
+### S1-US01 Project を作成できる
+#### User Story
+ユーザーとして、HDDの作業単位となる Project を作成したい。そうすることで、問い・根拠・仮説・骨子を一つの案件単位で管理できる。
+
+#### 対象範囲
+- Project 作成
+- Project 詳細取得
+- Project 更新
+- 最低限の Project 一覧取得
+
+#### 受入基準
+1. `title`、`objective`、`audience`、`deliverable_type` を指定して Project を作成できる
+2. Project 作成後に `id` が返る
+3. 作成した Project を詳細取得できる
+4. `phase` を更新できる
+5. 必須項目不足時は validation error を返す
+6. 他の Workspace に属する Project は取得できない
+
+#### Given / When / Then
+- Given Workspace が存在する
+- When ユーザーが必須項目付きで Project を作成する
+- Then Project が保存され、`active` 状態で返る
+
+#### ドメインルール
+- Project は必ず Workspace に属する
+- `title` は必須
+- `phase` は許可値のみ
+- `deliverable_type` は許可値のみ
+
+#### API対象
+- `POST /projects`
+- `GET /projects/{project_id}`
+- `PATCH /projects/{project_id}`
+- `GET /workspaces/{workspace_id}/projects`
+
+#### テスト対象
+- Domain test: title 必須、phase 許可値
+- API contract: create / detail / update / list
+- UI/E2E: Project 作成フォームから作成できる
+
+#### Definition of Done
+- API 実装完了
+- DB migration 完了
+- contract test 緑
+- 最小UIから作成確認可能
+
+---
+
+#### S1-US01 詳細テストケース
+
+##### テスト観点サマリ
+- **Domain**: 必須項目、列挙値、Workspace所属整合
+- **API Contract**: create / detail / update / list / authorization / validation
+- **UI / E2E**: Project作成フォームからの登録と一覧反映
+
+##### Domain Test Cases
+
+**DT-S1-US01-01: title がない場合は Project を作成できない**
+- 前提: Workspace `ws_1` が存在する
+- 入力:
+  - workspace_id = `ws_1`
+  - title = `""`
+  - objective = `"事業仮説の妥当性確認"`
+  - audience = `"役員会"`
+  - deliverable_type = `"proposal_deck"`
+  - phase = `"research"`
+- 期待結果:
+  1. Project生成が失敗する
+  2. `title is required` 相当の validation error になる
+
+**DT-S1-US01-02: workspace_id がない場合は Project を作成できない**
+- 前提: なし
+- 入力: workspace_id = null
+- 期待結果:
+  1. Project生成が失敗する
+  2. `workspace_id is required` 相当の error になる
+
+**DT-S1-US01-03: phase は許可値のみ受け付ける**
+- 前提: Workspace `ws_1` が存在する
+- 入力: phase = `"unknown_phase"`
+- 期待結果:
+  1. Project生成が失敗する
+  2. `phase is invalid` 相当の error になる
+
+**DT-S1-US01-04: deliverable_type は許可値のみ受け付ける**
+- 前提: Workspace `ws_1` が存在する
+- 入力: deliverable_type = `"random_doc"`
+- 期待結果:
+  1. Project生成が失敗する
+  2. `deliverable_type is invalid` 相当の error になる
+
+**DT-S1-US01-05: 正常入力で Project を作成できる**
+- 前提: Workspace `ws_1` が存在する
+- 入力:
+  - title = `"EV充電事業 仮説検証提案"`
+  - objective = `"事業仮説の妥当性確認"`
+  - audience = `"役員会"`
+  - deliverable_type = `"proposal_deck"`
+  - phase = `"research"`
+- 期待結果:
+  1. Project が生成される
+  2. status は `active` で初期化される
+  3. owner_user_id は current user になる
+  4. created_at / updated_at が設定される
+
+**DT-S1-US01-06: phase 更新時も許可値のみ受け付ける**
+- 前提: Project `prj_1` が存在する
+- 入力: phase = `"outline_review"`
+- 期待結果:
+  1. 更新成功
+  2. phase が `outline_review` になる
+
+**DT-S1-US01-07: 別 Workspace の Project は一覧に出ない**
+- 前提:
+  - User A は `ws_1` の member
+  - `ws_2` には所属していない
+  - `ws_2` に Project `prj_x` が存在する
+- 期待結果:
+  1. User A の `GET /workspaces/ws_1/projects` に `prj_x` は含まれない
+  2. `ws_2` 直接指定で取得しようとすると unauthorized / forbidden 相当になる
+
+##### API Contract Test Cases
+
+**AT-S1-US01-01: POST /projects 正常系**
+- request:
+```json
+{
+  "workspace_id": "ws_1",
+  "title": "EV充電事業 仮説検証提案",
+  "description": "役員会向け資料作成",
+  "objective": "事業仮説の妥当性確認",
+  "audience": "役員会",
+  "deliverable_type": "proposal_deck",
+  "phase": "research"
+}
+```
+- expected status: `201`
+- expected response:
+  1. `data.id` が存在する
+  2. `data.workspace_id = ws_1`
+  3. `data.title = EV充電事業 仮説検証提案`
+  4. `data.phase = research`
+  5. `data.status = active`
+
+**AT-S1-US01-02: POST /projects 必須項目不足**
+- request: `title` なし
+- expected status: `422`
+- expected response:
+  1. `error.code = VALIDATION_ERROR`
+  2. `error.details.field = title`
+
+**AT-S1-US01-03: POST /projects 不正 phase**
+- request: `phase = unknown_phase`
+- expected status: `422`
+- expected response:
+  1. `error.code = VALIDATION_ERROR`
+  2. `error.details.field = phase`
+
+**AT-S1-US01-04: GET /projects/{project_id} 正常系**
+- 前提: `prj_1` が存在し、current user が閲覧権限を持つ
+- expected status: `200`
+- expected response:
+  1. `data.id = prj_1`
+  2. `data.title`, `data.objective`, `data.audience`, `data.phase`, `data.status` が返る
+
+**AT-S1-US01-05: GET /projects/{project_id} 権限なし**
+- 前提: current user が別Workspaceの Project を参照
+- expected status: `403`
+- expected response:
+  1. エラーフォーマットが共通仕様に従う
+
+**AT-S1-US01-06: PATCH /projects/{project_id} 正常更新**
+- request:
+```json
+{
+  "phase": "outline",
+  "objective": "事業仮説と論点整理の妥当性確認"
+}
+```
+- expected status: `200`
+- expected response:
+  1. `data.phase = outline`
+  2. `data.objective` が更新される
+  3. `updated_at` が更新される
+
+**AT-S1-US01-07: GET /workspaces/{workspace_id}/projects 一覧取得**
+- 前提: `ws_1` に複数 Project が存在する
+- expected status: `200`
+- expected response:
+  1. `data.items` 配列が返る
+  2. 各 item に最低 `id`, `title`, `phase`, `status` がある
+  3. `page`, `page_size`, `total` が返る
+
+**AT-S1-US01-08: 未認証で POST /projects**
+- expected status: `401`
+- expected response:
+  1. `error.code = UNAUTHORIZED`
+
+##### UI / E2E Test Cases
+
+**E2E-S1-US01-01: Project作成フォームから新規作成できる**
+- 前提: ユーザーがログイン済み、Workspace `ws_1` に所属している
+- 手順:
+  1. Project作成画面を開く
+  2. title に `EV充電事業 仮説検証提案`
+  3. objective に `事業仮説の妥当性確認`
+  4. audience に `役員会`
+  5. deliverable_type に `proposal_deck`
+  6. phase に `research`
+  7. 保存を押す
+- 期待結果:
+  1. Project作成成功メッセージが表示される
+  2. Project詳細または一覧に遷移する
+  3. 作成した Project が画面上に表示される
+
+**E2E-S1-US01-02: title 未入力では保存できない**
+- 前提: Project作成画面を開いている
+- 手順:
+  1. title を空で保存する
+- 期待結果:
+  1. フロントで validation 表示される、またはAPIエラーが表示される
+  2. Project は作成されない
+
+**E2E-S1-US01-03: Project一覧に新規Projectが反映される**
+- 前提: Project を1件作成済み
+- 手順:
+  1. Project一覧画面に遷移する
+- 期待結果:
+  1. 作成した Project が表示される
+  2. title / phase / status が見える
+
+##### テストデータ方針
+- fixture users:
+  - `usr_owner`
+  - `usr_other`
+- fixture workspaces:
+  - `ws_1` (usr_owner 所属)
+  - `ws_2` (usr_owner 非所属)
+- enum候補:
+  - `phase`: `research`, `hypothesis`, `outline`, `outline_review`, `slide`, `finalize`
+  - `deliverable_type`: `proposal_deck`, `research_report`, `discussion_doc`
+
+##### 実装メモ
+- create 時の status 初期値は `active` で固定する
+- 権限なしの detail API は `403` を返す方針で固定する
+- update は patch semantics とし、送られた項目のみ更新する
+- Project 一覧は初期状態では updated_at desc でよい
+
+### S1-US02 Research Question を作成・一覧表示できる
+#### User Story
+ユーザーとして、Project の中で Research Question を作成し、階層的に管理したい。そうすることで、何を明らかにしたいのかを起点に進められる。
+
+#### 対象範囲
+- RQ 作成
+- RQ 一覧取得
+- tree 表示取得
+- RQ 更新
+
+#### 受入基準
+1. Project 配下に RQ を作成できる
+2. 親 RQ を指定して子 RQ を作成できる
+3. 一覧取得で `flat` と `tree` の両方に対応できる
+4. `status` を `open / in-progress / answered / blocked` から設定できる
+5. `priority` を保存できる
+6. Project を跨いだ parent 指定は拒否される
+
+#### Given / When / Then
+- Given Project が存在する
+- When ユーザーが親なしの RQ を作成する
+- Then Project 配下に root RQ が作成される
+- When 既存RQを親にして RQ を作成する
+- Then tree 上で子として取得できる
+
+#### ドメインルール
+- RQ は必ず Project に属する
+- 親RQを持つ場合、親も同一 Project に属していなければならない
+- status は許可値のみ
+- code は同一 Project 内で一意が望ましい（MVPでは推奨、一意制約は任意）
+
+#### API対象
+- `POST /projects/{project_id}/research-questions`
+- `GET /projects/{project_id}/research-questions?view=tree`
+- `GET /projects/{project_id}/research-questions?view=flat`
+- `PATCH /research-questions/{rq_id}`
+
+#### テスト対象
+- Domain test: parent project 整合、status 許可値
+- API contract: create / list(tree, flat) / update
+- UI/E2E: RQ 一覧と子RQ追加
+
+#### Definition of Done
+- tree response 仕様が固まっている
+- create/list/update の contract test 緑
+- tree表示用の最小UIが動作
+
+---
+
+### S1-US03 Source を登録・閲覧できる
+#### User Story
+ユーザーとして、仮説の根拠となる Source を Project に登録したい。そうすることで、どの資料や情報を参照しているかを追跡できる。
+
+#### 対象範囲
+- Source 作成
+- Source 一覧
+- Source 詳細
+- Source 更新
+
+#### 受入基準
+1. `source_type` を指定して Source を登録できる
+2. 少なくとも `url` / `pdf metadata` / `transcript metadata` を登録できる
+3. Source 一覧で `title`、`source_type`、`published_at` を確認できる
+4. Source 詳細で関連 Extract 一覧を確認できる
+5. `source_type=url` のとき `url` は必須
+6. Project を跨いだ参照はできない
+
+#### Given / When / Then
+- Given Project が存在する
+- When ユーザーが URL Source を登録する
+- Then Source 一覧に表示される
+- When Source 詳細を開く
+- Then Source metadata と関連Extractが見える
+
+#### ドメインルール
+- Source は Project に属する
+- type ごとの必須項目を満たすこと
+- meta_json は任意だが JSON 形式であること
+
+#### API対象
+- `POST /projects/{project_id}/sources`
+- `GET /projects/{project_id}/sources`
+- `GET /sources/{source_id}`
+- `PATCH /sources/{source_id}`
+
+#### テスト対象
+- Domain test: type別必須項目
+- API contract: create / list / detail / update
+- UI/E2E: Source 登録と一覧表示
+
+#### Definition of Done
+- 主要3種の Source type を扱える
+- create/list/detail が緑
+- 最小一覧UIあり
+
+---
+
+### S1-US04 Source から Extract を作成できる
+#### User Story
+ユーザーとして、Source から事実や引用を Extract として切り出したい。そうすることで、後続の仮説や骨子に根拠を接続しやすくなる。
+
+#### 対象範囲
+- Extract 作成
+- Extract 一覧取得
+- Extract 詳細取得
+- Extract 更新
+
+#### 受入基準
+1. Source を指定して Extract を作成できる
+2. `extract_type` と `content` は必須
+3. `location_ref` を保存できる
+4. Source 詳細に作成済み Extract が表示される
+5. 同一 Project 外の Source に対する Extract 作成は拒否される
+
+#### Given / When / Then
+- Given Source が存在する
+- When ユーザーが content と extract_type を指定して Extract を作成する
+- Then Extract が保存され、Source 詳細に反映される
+
+#### ドメインルール
+- Extract は Project に属する
+- Source を持つ場合、同一 Project に属する Source のみ許可
+- extract_type は許可値のみ
+- content は空不可
+
+#### API対象
+- `POST /sources/{source_id}/extracts`
+- `GET /projects/{project_id}/extracts`
+- `GET /extracts/{extract_id}`
+- `PATCH /extracts/{extract_id}`
+
+#### テスト対象
+- Domain test: content 必須、type 許可値、project 整合
+- API contract: create / list / detail / update
+- UI/E2E: Source 詳細から Extract 作成
+
+#### Definition of Done
+- Source 詳細からの Extract 作成導線あり
+- API 緑
+- 作成後に一覧反映
+
+---
+
+### S1-US05 Hypothesis を作成・更新できる
+#### User Story
+ユーザーとして、収集した根拠をもとに Hypothesis を作成し、確度や状態を更新したい。そうすることで、仮説駆動で調査と骨子化を進められる。
+
+#### 対象範囲
+- Hypothesis 作成
+- 一覧取得
+- 詳細取得
+- 更新
+- revision 保存（最小）
+
+#### 受入基準
+1. `statement`、`status`、`confidence_score` を持つ Hypothesis を作成できる
+2. `rationale` を保存できる
+3. `status` は許可値のみ
+4. 詳細取得で関連 RQ 件数と関連 Link 件数を返せる
+5. 更新時に revision を保存できる（明示 or 自動のどちらかを実装方針で固定）
+6. `confidence_score` は 0.0〜1.0 の範囲のみ許可
+
+#### Given / When / Then
+- Given Project が存在する
+- When ユーザーが Hypothesis を作成する
+- Then 仮説一覧に表示される
+- When confidence と status を更新する
+- Then 更新内容が保存される
+
+#### ドメインルール
+- Hypothesis は Project に属する
+- status は許可値のみ
+- confidence_score は 0〜1
+- revision 作成時に change_reason を持てる
+
+#### API対象
+- `POST /projects/{project_id}/hypotheses`
+- `GET /projects/{project_id}/hypotheses`
+- `GET /hypotheses/{hypothesis_id}`
+- `PATCH /hypotheses/{hypothesis_id}`
+- `GET /hypotheses/{hypothesis_id}/revisions`
+
+#### テスト対象
+- Domain test: status 許可値、confidence 範囲
+- API contract: create / list / detail / update / revisions
+- UI/E2E: Hypothesis 作成と更新
+
+#### Definition of Done
+- 一覧・詳細・編集が通る
+- status / confidence バリデーションあり
+- revision 保存ポリシーが確定している
+
+---
+
+### S1-US06 Artifact Link を作成できる
+#### User Story
+ユーザーとして、Extract や Note を Hypothesis や RQ にリンクしたい。そうすることで、何が何を支えているかを追跡できる。
+
+#### 対象範囲
+- Link 作成
+- Link 一覧検索
+- core link validation
+
+#### 受入基準
+1. `from_object_type`、`from_object_id`、`link_type`、`to_object_type`、`to_object_id` を指定して Link を作成できる
+2. core link type の不正組み合わせは拒否される
+3. `relates_to` は柔軟に作成できる
+4. 同一 Project に属さないオブジェクト間リンクは拒否される
+5. Link 一覧取得で特定 object を起点に検索できる
+
+#### Given / When / Then
+- Given Extract と Hypothesis が同一 Project に存在する
+- When ユーザーが `supports` link を作成する
+- Then Link が保存される
+- When 不正な core link の組み合わせで作成する
+- Then validation error になる
+
+#### ドメインルール
+- core link type は許可された from/to の組み合わせのみ
+- object は同一 Project 所属であること
+- 同一リンクの重複作成ポリシーを決める（MVPでは許容 or 重複防止のどちらか）
+
+#### MVP時点の core link 許容例
+- `extract -> supports -> hypothesis`
+- `note -> relates_to -> hypothesis`
+- `hypothesis -> answers -> research_question`
+- `outline_block -> organizes -> research_question` は Sprint 1 では任意
+
+#### API対象
+- `POST /projects/{project_id}/links`
+- `GET /projects/{project_id}/links`
+
+#### テスト対象
+- Domain test: core link 許容組み合わせ
+- API contract: create / list / invalid pattern rejection
+- UI/E2E: Extract から Hypothesis へ supports link 作成
+
+#### Definition of Done
+- validation ルールがコード化されている
+- 無効リンク拒否のテストがある
+- 最低1画面から link 作成可能
+
+---
+
+### S1-US07 Outline を作成し、Outline Block を追加・並び替えできる
+#### User Story
+ユーザーとして、仮説や問いをもとに Outline を作り、Outline Block を追加して順序を整理したい。そうすることで、伝える構造を骨子として表現できる。
+
+#### 対象範囲
+- Outline 作成
+- Outline Block 作成
+- Outline Block 更新
+- Outline Block 並び替え
+- Outline Revision 保存（最小）
+
+#### 受入基準
+1. Project 配下に Outline を作成できる
+2. Outline に Block を追加できる
+3. Block は `heading`、`key_message`、`body_md`、`sort_order` を持てる
+4. Block は parent-child を持てる
+5. reorder API により sort_order を更新できる
+6. 並び替え後に重複しない順序で取得できる
+7. Outline Revision を保存できる
+
+#### Given / When / Then
+- Given Project が存在する
+- When ユーザーが Outline を作成し、3つの Block を追加する
+- Then sort_order 順で取得できる
+- When reorder を実行する
+- Then 新しい順序で返る
+
+#### ドメインルール
+- Outline は Project に属する
+- Block は Outline に属する
+- parent_block_id を持つ場合、同一 Outline 内の Block であること
+- reorder 後、同一階層の sort_order は一意であること
+- revision 作成時に change_reason を保存できる
+
+#### API対象
+- `POST /projects/{project_id}/outlines`
+- `GET /projects/{project_id}/outlines`
+- `GET /outlines/{outline_id}`
+- `POST /outlines/{outline_id}/blocks`
+- `PATCH /outline-blocks/{block_id}`
+- `POST /outline-blocks/reorder`
+- `GET /outlines/{outline_id}/revisions`
+
+#### テスト対象
+- Domain test: parent 同一outline制約、sort_order 一意
+- API contract: outline create / block create / reorder / revisions
+- UI/E2E: Outline 作成 → Block 追加 → reorder
+
+#### Definition of Done
+- Outline Editor の最小版が動く
+- reorder のテストが通る
+- revision を保存できる
+
+---
+
+## 31. Sprint 1 の推奨実装順
+1. S1-US01 Project
+2. S1-US02 Research Question
+3. S1-US03 Source
+4. S1-US04 Extract
+5. S1-US05 Hypothesis
+6. S1-US06 Artifact Link
+7. S1-US07 Outline
+
+理由: HDDの概念依存に沿っており、後ろの Story ほど前の Story を使うため。
+
+---
+
+## 32. Sprint 1 の最低限E2Eシナリオ
+### E2E-01 問いから仮説まで
+- Project作成
+- RQ作成
+- Source登録
+- Extract作成
+- Hypothesis作成
+- Extract を Hypothesis に supports link
+
+### E2E-02 仮説から骨子まで
+- Outline作成
+- Outline Block 追加
+- Outline Block 並び替え
+- Hypothesis と Outline の関係を確認（Sprint 1では link または将来拡張ポイントとして扱う）
+
+---
+
+## 33. Sprint 1 を Codex に渡す単位
+Sprint 1 は Story 単位で順番に渡す。最小単位は以下。
+- Story本文
+- 受入基準
+- Domain rules
+- 対象API
+- テスト対象
+- Definition of Done
+
+推奨は **S1-US01 から S1-US07 を1本ずつ実装・レビューする** 方式。並列化しすぎるとERやAPIの揺れが増えるため、最初は直列で進める。
+

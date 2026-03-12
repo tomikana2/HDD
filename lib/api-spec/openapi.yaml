@@ -1,22 +1,49 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: HDD - Hypothesis-Driven Development API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: workspaces
+    description: Workspace management
+  - name: projects
+    description: Project management
+  - name: researchQuestions
+    description: Research Question management
+  - name: sources
+    description: Source management
+  - name: extracts
+    description: Extract and Note management
+  - name: hypotheses
+    description: Hypothesis management
+  - name: outlines
+    description: Outline management
+  - name: slides
+    description: Slide deck management
+  - name: reviews
+    description: Review and comment management
+  - name: gaps
+    description: Gap management
+  - name: tasks
+    description: Task management
+  - name: interviews
+    description: Interview management
+  - name: links
+    description: Artifact link management
+  - name: syncIssues
+    description: Sync issue management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +51,1678 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /workspaces:
+    get:
+      operationId: listWorkspaces
+      tags: [workspaces]
+      summary: List workspaces
+      responses:
+        "200":
+          description: List of workspaces
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workspace"
+    post:
+      operationId: createWorkspace
+      tags: [workspaces]
+      summary: Create workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkspaceBody"
+      responses:
+        "201":
+          description: Created workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+
+  /workspaces/{workspaceId}:
+    get:
+      operationId: getWorkspace
+      tags: [workspaces]
+      summary: Get workspace
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /workspaces/{workspaceId}/projects:
+    get:
+      operationId: listWorkspaceProjects
+      tags: [workspaces]
+      summary: List projects in workspace
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectBody"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{projectId}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectBody"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/dashboard:
+    get:
+      operationId: getProjectDashboard
+      tags: [projects]
+      summary: Get project dashboard
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDashboard"
+
+  /projects/{projectId}/research-questions:
+    get:
+      operationId: listResearchQuestions
+      tags: [researchQuestions]
+      summary: List research questions
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Research questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResearchQuestion"
+    post:
+      operationId: createResearchQuestion
+      tags: [researchQuestions]
+      summary: Create research question
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateResearchQuestionBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchQuestion"
+
+  /projects/{projectId}/research-questions/{rqId}:
+    get:
+      operationId: getResearchQuestion
+      tags: [researchQuestions]
+      summary: Get research question
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: rqId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Research question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchQuestion"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateResearchQuestion
+      tags: [researchQuestions]
+      summary: Update research question
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: rqId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateResearchQuestionBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchQuestion"
+    delete:
+      operationId: deleteResearchQuestion
+      tags: [researchQuestions]
+      summary: Delete research question
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: rqId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/sources:
+    get:
+      operationId: listSources
+      tags: [sources]
+      summary: List sources
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Source"
+    post:
+      operationId: createSource
+      tags: [sources]
+      summary: Create source
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSourceBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+
+  /projects/{projectId}/sources/{sourceId}:
+    get:
+      operationId: getSource
+      tags: [sources]
+      summary: Get source
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: sourceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateSource
+      tags: [sources]
+      summary: Update source
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: sourceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSourceBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+    delete:
+      operationId: deleteSource
+      tags: [sources]
+      summary: Delete source
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: sourceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/extracts:
+    get:
+      operationId: listExtracts
+      tags: [extracts]
+      summary: List extracts
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Extracts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Extract"
+    post:
+      operationId: createExtract
+      tags: [extracts]
+      summary: Create extract
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExtractBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+
+  /projects/{projectId}/extracts/{extractId}:
+    patch:
+      operationId: updateExtract
+      tags: [extracts]
+      summary: Update extract
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: extractId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExtractBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Extract"
+    delete:
+      operationId: deleteExtract
+      tags: [extracts]
+      summary: Delete extract
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: extractId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/hypotheses:
+    get:
+      operationId: listHypotheses
+      tags: [hypotheses]
+      summary: List hypotheses
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hypotheses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hypothesis"
+    post:
+      operationId: createHypothesis
+      tags: [hypotheses]
+      summary: Create hypothesis
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHypothesisBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hypothesis"
+
+  /projects/{projectId}/hypotheses/{hypothesisId}:
+    get:
+      operationId: getHypothesis
+      tags: [hypotheses]
+      summary: Get hypothesis
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: hypothesisId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hypothesis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hypothesis"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateHypothesis
+      tags: [hypotheses]
+      summary: Update hypothesis
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: hypothesisId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHypothesisBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hypothesis"
+    delete:
+      operationId: deleteHypothesis
+      tags: [hypotheses]
+      summary: Delete hypothesis
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: hypothesisId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/outlines:
+    get:
+      operationId: listOutlines
+      tags: [outlines]
+      summary: List outlines
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Outlines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Outline"
+    post:
+      operationId: createOutline
+      tags: [outlines]
+      summary: Create outline
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOutlineBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outline"
+
+  /projects/{projectId}/outlines/{outlineId}:
+    get:
+      operationId: getOutline
+      tags: [outlines]
+      summary: Get outline with blocks
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: outlineId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Outline with blocks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutlineWithBlocks"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateOutline
+      tags: [outlines]
+      summary: Update outline
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: outlineId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOutlineBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outline"
+
+  /projects/{projectId}/outlines/{outlineId}/blocks:
+    post:
+      operationId: createOutlineBlock
+      tags: [outlines]
+      summary: Create outline block
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: outlineId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOutlineBlockBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutlineBlock"
+
+  /projects/{projectId}/outlines/{outlineId}/blocks/{blockId}:
+    patch:
+      operationId: updateOutlineBlock
+      tags: [outlines]
+      summary: Update outline block
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: outlineId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: blockId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOutlineBlockBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutlineBlock"
+    delete:
+      operationId: deleteOutlineBlock
+      tags: [outlines]
+      summary: Delete outline block
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: outlineId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: blockId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/slide-decks:
+    get:
+      operationId: listSlideDecks
+      tags: [slides]
+      summary: List slide decks
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Slide decks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlideDeck"
+    post:
+      operationId: createSlideDeck
+      tags: [slides]
+      summary: Create slide deck
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSlideDeckBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideDeck"
+
+  /projects/{projectId}/slide-decks/{deckId}:
+    get:
+      operationId: getSlideDeck
+      tags: [slides]
+      summary: Get slide deck with slides
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: deckId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Slide deck with slides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideDeckWithSlides"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateSlideDeck
+      tags: [slides]
+      summary: Update slide deck
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: deckId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSlideDeckBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideDeck"
+
+  /projects/{projectId}/slide-decks/{deckId}/slides:
+    post:
+      operationId: createSlide
+      tags: [slides]
+      summary: Create slide
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: deckId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSlideBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Slide"
+
+  /projects/{projectId}/slide-decks/{deckId}/slides/{slideId}:
+    patch:
+      operationId: updateSlide
+      tags: [slides]
+      summary: Update slide
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: deckId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: slideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSlideBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Slide"
+    delete:
+      operationId: deleteSlide
+      tags: [slides]
+      summary: Delete slide
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: deckId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: slideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: List reviews
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create review
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /projects/{projectId}/reviews/{reviewId}:
+    get:
+      operationId: getReview
+      tags: [reviews]
+      summary: Get review with comments
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Review with comments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewWithComments"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateReview
+      tags: [reviews]
+      summary: Update review
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReviewBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /projects/{projectId}/reviews/{reviewId}/comments:
+    post:
+      operationId: createReviewComment
+      tags: [reviews]
+      summary: Create review comment
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewCommentBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewComment"
+
+  /projects/{projectId}/reviews/{reviewId}/comments/{commentId}:
+    patch:
+      operationId: updateReviewComment
+      tags: [reviews]
+      summary: Update review comment
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: commentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReviewCommentBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewComment"
+
+  /projects/{projectId}/reviews/{reviewId}/comments/{commentId}/decision:
+    post:
+      operationId: createDecision
+      tags: [reviews]
+      summary: Create or update decision for comment
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: commentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDecisionBody"
+      responses:
+        "200":
+          description: Decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Decision"
+
+  /projects/{projectId}/gaps:
+    get:
+      operationId: listGaps
+      tags: [gaps]
+      summary: List gaps
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Gaps
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Gap"
+    post:
+      operationId: createGap
+      tags: [gaps]
+      summary: Create gap
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGapBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Gap"
+
+  /projects/{projectId}/gaps/{gapId}:
+    patch:
+      operationId: updateGap
+      tags: [gaps]
+      summary: Update gap
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: gapId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGapBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Gap"
+    delete:
+      operationId: deleteGap
+      tags: [gaps]
+      summary: Delete gap
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: gapId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List tasks
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create task
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /projects/{projectId}/tasks/{taskId}:
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update task
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete task
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/interviews:
+    get:
+      operationId: listInterviews
+      tags: [interviews]
+      summary: List interviews
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Interviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Interview"
+    post:
+      operationId: createInterview
+      tags: [interviews]
+      summary: Create interview
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInterviewBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Interview"
+
+  /projects/{projectId}/interviews/{interviewId}:
+    get:
+      operationId: getInterview
+      tags: [interviews]
+      summary: Get interview with guide
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Interview with guide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewWithGuide"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateInterview
+      tags: [interviews]
+      summary: Update interview
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInterviewBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Interview"
+
+  /projects/{projectId}/interviews/{interviewId}/guide:
+    put:
+      operationId: upsertInterviewGuide
+      tags: [interviews]
+      summary: Create or update interview guide
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: interviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertInterviewGuideBody"
+      responses:
+        "200":
+          description: Guide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewGuide"
+
+  /projects/{projectId}/links:
+    get:
+      operationId: listArtifactLinks
+      tags: [links]
+      summary: List artifact links
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: fromObjectType
+          in: query
+          schema:
+            type: string
+        - name: fromObjectId
+          in: query
+          schema:
+            type: integer
+        - name: toObjectType
+          in: query
+          schema:
+            type: string
+        - name: toObjectId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArtifactLink"
+    post:
+      operationId: createArtifactLink
+      tags: [links]
+      summary: Create artifact link
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateArtifactLinkBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactLink"
+
+  /projects/{projectId}/links/{linkId}:
+    delete:
+      operationId: deleteArtifactLink
+      tags: [links]
+      summary: Delete artifact link
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/sync-issues:
+    get:
+      operationId: listSyncIssues
+      tags: [syncIssues]
+      summary: List sync issues
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sync issues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SyncIssue"
+
+  /projects/{projectId}/sync-issues/{issueId}:
+    patch:
+      operationId: updateSyncIssue
+      tags: [syncIssues]
+      summary: Update sync issue (resolve/ignore)
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSyncIssueBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncIssue"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +1733,1453 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+
+    CreateWorkspaceBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+      required:
+        - name
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        workspaceId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        objective:
+          type: ["string", "null"]
+        audience:
+          type: ["string", "null"]
+        deliverableType:
+          type: ["string", "null"]
+        phase:
+          type: string
+          enum: [research, hypothesis, outline, review, slide, finalize]
+        status:
+          type: string
+          enum: [active, paused, completed, archived]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - workspaceId
+        - title
+        - phase
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateProjectBody:
+      type: object
+      properties:
+        workspaceId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        objective:
+          type: ["string", "null"]
+        audience:
+          type: ["string", "null"]
+        deliverableType:
+          type: ["string", "null"]
+        phase:
+          type: string
+          enum: [research, hypothesis, outline, review, slide, finalize]
+      required:
+        - workspaceId
+        - title
+
+    UpdateProjectBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        objective:
+          type: ["string", "null"]
+        audience:
+          type: ["string", "null"]
+        deliverableType:
+          type: ["string", "null"]
+        phase:
+          type: string
+          enum: [research, hypothesis, outline, review, slide, finalize]
+        status:
+          type: string
+          enum: [active, paused, completed, archived]
+
+    ProjectDashboard:
+      type: object
+      properties:
+        project:
+          $ref: "#/components/schemas/Project"
+        counts:
+          $ref: "#/components/schemas/DashboardCounts"
+        driftAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncIssue"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+      required:
+        - project
+        - counts
+        - driftAlerts
+        - recentActivity
+
+    DashboardCounts:
+      type: object
+      properties:
+        openRq:
+          type: integer
+        hypotheses:
+          type: integer
+        validatedHypotheses:
+          type: integer
+        openGaps:
+          type: integer
+        openTasks:
+          type: integer
+        driftAlerts:
+          type: integer
+        sources:
+          type: integer
+        reviews:
+          type: integer
+      required:
+        - openRq
+        - hypotheses
+        - validatedHypotheses
+        - openGaps
+        - openTasks
+        - driftAlerts
+        - sources
+        - reviews
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - description
+        - createdAt
+
+    ResearchQuestion:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        parentRqId:
+          type: ["integer", "null"]
+        code:
+          type: ["string", "null"]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        status:
+          type: string
+          enum: [open, in_progress, answered, blocked]
+        answerSummary:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - priority
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateResearchQuestionBody:
+      type: object
+      properties:
+        parentRqId:
+          type: ["integer", "null"]
+        code:
+          type: ["string", "null"]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [high, medium, low]
+      required:
+        - title
+
+    UpdateResearchQuestionBody:
+      type: object
+      properties:
+        parentRqId:
+          type: ["integer", "null"]
+        code:
+          type: ["string", "null"]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        status:
+          type: string
+          enum: [open, in_progress, answered, blocked]
+        answerSummary:
+          type: ["string", "null"]
+
+    Source:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        sourceType:
+          type: string
+          enum: [pdf, url, transcript, note, spreadsheet, other]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        url:
+          type: ["string", "null"]
+        authorName:
+          type: ["string", "null"]
+        summary:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - sourceType
+        - title
+        - tags
+        - createdAt
+        - updatedAt
+
+    CreateSourceBody:
+      type: object
+      properties:
+        sourceType:
+          type: string
+          enum: [pdf, url, transcript, note, spreadsheet, other]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        url:
+          type: ["string", "null"]
+        authorName:
+          type: ["string", "null"]
+        summary:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - sourceType
+        - title
+
+    UpdateSourceBody:
+      type: object
+      properties:
+        sourceType:
+          type: string
+          enum: [pdf, url, transcript, note, spreadsheet, other]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        url:
+          type: ["string", "null"]
+        authorName:
+          type: ["string", "null"]
+        summary:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+
+    Extract:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        sourceId:
+          type: ["integer", "null"]
+        extractType:
+          type: string
+          enum: [fact, quote, insight, memo]
+        title:
+          type: ["string", "null"]
+        content:
+          type: string
+        locationRef:
+          type: ["string", "null"]
+        confidence:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - extractType
+        - content
+        - createdAt
+        - updatedAt
+
+    CreateExtractBody:
+      type: object
+      properties:
+        sourceId:
+          type: ["integer", "null"]
+        extractType:
+          type: string
+          enum: [fact, quote, insight, memo]
+        title:
+          type: ["string", "null"]
+        content:
+          type: string
+        locationRef:
+          type: ["string", "null"]
+        confidence:
+          type: ["number", "null"]
+      required:
+        - extractType
+        - content
+
+    UpdateExtractBody:
+      type: object
+      properties:
+        sourceId:
+          type: ["integer", "null"]
+        extractType:
+          type: string
+          enum: [fact, quote, insight, memo]
+        title:
+          type: ["string", "null"]
+        content:
+          type: string
+        locationRef:
+          type: ["string", "null"]
+        confidence:
+          type: ["number", "null"]
+
+    Hypothesis:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        code:
+          type: ["string", "null"]
+        statement:
+          type: string
+        rationale:
+          type: ["string", "null"]
+        confidenceScore:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [draft, plausible, validated, weakened, rejected]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - statement
+        - status
+        - priority
+        - createdAt
+        - updatedAt
+
+    CreateHypothesisBody:
+      type: object
+      properties:
+        code:
+          type: ["string", "null"]
+        statement:
+          type: string
+        rationale:
+          type: ["string", "null"]
+        confidenceScore:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [draft, plausible, validated, weakened, rejected]
+        priority:
+          type: string
+          enum: [high, medium, low]
+      required:
+        - statement
+
+    UpdateHypothesisBody:
+      type: object
+      properties:
+        code:
+          type: ["string", "null"]
+        statement:
+          type: string
+        rationale:
+          type: ["string", "null"]
+        confidenceScore:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [draft, plausible, validated, weakened, rejected]
+        priority:
+          type: string
+          enum: [high, medium, low]
+
+    Outline:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, in_review, approved, archived]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - status
+        - createdAt
+        - updatedAt
+
+    OutlineBlock:
+      type: object
+      properties:
+        id:
+          type: integer
+        outlineId:
+          type: integer
+        parentBlockId:
+          type: ["integer", "null"]
+        blockType:
+          type: string
+          enum: [chapter, section, point]
+        heading:
+          type: ["string", "null"]
+        keyMessage:
+          type: ["string", "null"]
+        bodyMd:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        evidenceStrength:
+          type: string
+          enum: [strong, moderate, weak, missing]
+        syncState:
+          type: string
+          enum: [synced, drifted, patch_proposed, ignored]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - outlineId
+        - blockType
+        - sortOrder
+        - evidenceStrength
+        - syncState
+        - createdAt
+        - updatedAt
+
+    OutlineWithBlocks:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, in_review, approved, archived]
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutlineBlock"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - status
+        - blocks
+        - createdAt
+        - updatedAt
+
+    CreateOutlineBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+      required:
+        - title
+
+    UpdateOutlineBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, in_review, approved, archived]
+
+    CreateOutlineBlockBody:
+      type: object
+      properties:
+        parentBlockId:
+          type: ["integer", "null"]
+        blockType:
+          type: string
+          enum: [chapter, section, point]
+        heading:
+          type: ["string", "null"]
+        keyMessage:
+          type: ["string", "null"]
+        bodyMd:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+      required:
+        - blockType
+        - sortOrder
+
+    UpdateOutlineBlockBody:
+      type: object
+      properties:
+        parentBlockId:
+          type: ["integer", "null"]
+        blockType:
+          type: string
+          enum: [chapter, section, point]
+        heading:
+          type: ["string", "null"]
+        keyMessage:
+          type: ["string", "null"]
+        bodyMd:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        evidenceStrength:
+          type: string
+          enum: [strong, moderate, weak, missing]
+        syncState:
+          type: string
+          enum: [synced, drifted, patch_proposed, ignored]
+
+    SlideDeck:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, in_review, approved, exported]
+        themeName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - status
+        - createdAt
+        - updatedAt
+
+    Slide:
+      type: object
+      properties:
+        id:
+          type: integer
+        deckId:
+          type: integer
+        slideNo:
+          type: integer
+        title:
+          type: ["string", "null"]
+        takeaway:
+          type: ["string", "null"]
+        layoutType:
+          type: string
+          enum: [title, one_column, two_column, bullet_list, chart, image, blank]
+        bodyContent:
+          type: ["string", "null"]
+        speakerNotes:
+          type: ["string", "null"]
+        syncState:
+          type: string
+          enum: [synced, drifted, patch_proposed, ignored]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - deckId
+        - slideNo
+        - layoutType
+        - syncState
+        - createdAt
+        - updatedAt
+
+    SlideDeckWithSlides:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, in_review, approved, exported]
+        themeName:
+          type: ["string", "null"]
+        slides:
+          type: array
+          items:
+            $ref: "#/components/schemas/Slide"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - status
+        - slides
+        - createdAt
+        - updatedAt
+
+    CreateSlideDeckBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        themeName:
+          type: ["string", "null"]
+      required:
+        - title
+
+    UpdateSlideDeckBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, in_review, approved, exported]
+        themeName:
+          type: ["string", "null"]
+
+    CreateSlideBody:
+      type: object
+      properties:
+        slideNo:
+          type: integer
+        title:
+          type: ["string", "null"]
+        takeaway:
+          type: ["string", "null"]
+        layoutType:
+          type: string
+          enum: [title, one_column, two_column, bullet_list, chart, image, blank]
+        bodyContent:
+          type: ["string", "null"]
+        speakerNotes:
+          type: ["string", "null"]
+      required:
+        - slideNo
+        - layoutType
+
+    UpdateSlideBody:
+      type: object
+      properties:
+        slideNo:
+          type: integer
+        title:
+          type: ["string", "null"]
+        takeaway:
+          type: ["string", "null"]
+        layoutType:
+          type: string
+          enum: [title, one_column, two_column, bullet_list, chart, image, blank]
+        bodyContent:
+          type: ["string", "null"]
+        speakerNotes:
+          type: ["string", "null"]
+        syncState:
+          type: string
+          enum: [synced, drifted, patch_proposed, ignored]
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        reviewType:
+          type: string
+          enum: [outline, slide, hypothesis, general]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [open, in_progress, completed, closed]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - reviewType
+        - title
+        - status
+        - createdAt
+        - updatedAt
+
+    ReviewComment:
+      type: object
+      properties:
+        id:
+          type: integer
+        reviewId:
+          type: integer
+        targetObjectType:
+          type: ["string", "null"]
+        targetObjectId:
+          type: ["integer", "null"]
+        category:
+          type: string
+          enum: [visual, wording, message, evidence, structure]
+        severity:
+          type: string
+          enum: [high, medium, low]
+        commentText:
+          type: string
+        status:
+          type: string
+          enum: [open, triaged, decided, applied, closed]
+        decision:
+          anyOf:
+            - $ref: "#/components/schemas/Decision"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - reviewId
+        - category
+        - severity
+        - commentText
+        - status
+        - createdAt
+        - updatedAt
+
+    ReviewWithComments:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        reviewType:
+          type: string
+          enum: [outline, slide, hypothesis, general]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [open, in_progress, completed, closed]
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewComment"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - reviewType
+        - title
+        - status
+        - comments
+        - createdAt
+        - updatedAt
+
+    Decision:
+      type: object
+      properties:
+        id:
+          type: integer
+        reviewCommentId:
+          type: integer
+        decisionType:
+          type: string
+          enum: [accept, reject, defer]
+        rationale:
+          type: ["string", "null"]
+        applyScope:
+          type: ["string", "null"]
+        impactSummary:
+          type: ["string", "null"]
+        decidedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - reviewCommentId
+        - decisionType
+        - decidedAt
+
+    CreateReviewBody:
+      type: object
+      properties:
+        reviewType:
+          type: string
+          enum: [outline, slide, hypothesis, general]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+      required:
+        - reviewType
+        - title
+
+    UpdateReviewBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [open, in_progress, completed, closed]
+
+    CreateReviewCommentBody:
+      type: object
+      properties:
+        targetObjectType:
+          type: ["string", "null"]
+        targetObjectId:
+          type: ["integer", "null"]
+        category:
+          type: string
+          enum: [visual, wording, message, evidence, structure]
+        severity:
+          type: string
+          enum: [high, medium, low]
+        commentText:
+          type: string
+      required:
+        - category
+        - severity
+        - commentText
+
+    UpdateReviewCommentBody:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [visual, wording, message, evidence, structure]
+        severity:
+          type: string
+          enum: [high, medium, low]
+        commentText:
+          type: string
+        status:
+          type: string
+          enum: [open, triaged, decided, applied, closed]
+
+    CreateDecisionBody:
+      type: object
+      properties:
+        decisionType:
+          type: string
+          enum: [accept, reject, defer]
+        rationale:
+          type: ["string", "null"]
+        applyScope:
+          type: ["string", "null"]
+        impactSummary:
+          type: ["string", "null"]
+      required:
+        - decisionType
+
+    Gap:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        gapType:
+          type: string
+          enum: [evidence, analysis, interview, data, other]
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        status:
+          type: string
+          enum: [open, assigned, in_progress, resolved, closed]
+        resolutionPlan:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - gapType
+        - severity
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateGapBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        gapType:
+          type: string
+          enum: [evidence, analysis, interview, data, other]
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        resolutionPlan:
+          type: ["string", "null"]
+      required:
+        - title
+        - gapType
+        - severity
+
+    UpdateGapBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        gapType:
+          type: string
+          enum: [evidence, analysis, interview, data, other]
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        status:
+          type: string
+          enum: [open, assigned, in_progress, resolved, closed]
+        resolutionPlan:
+          type: ["string", "null"]
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        gapId:
+          type: ["integer", "null"]
+        taskType:
+          type: string
+          enum: [research, analysis, interview, revision, other]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [todo, doing, blocked, done]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        dueDate:
+          type: ["string", "null"]
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - taskType
+        - title
+        - status
+        - priority
+        - createdAt
+        - updatedAt
+
+    CreateTaskBody:
+      type: object
+      properties:
+        gapId:
+          type: ["integer", "null"]
+        taskType:
+          type: string
+          enum: [research, analysis, interview, revision, other]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        dueDate:
+          type: ["string", "null"]
+          format: date
+      required:
+        - taskType
+        - title
+
+    UpdateTaskBody:
+      type: object
+      properties:
+        taskType:
+          type: string
+          enum: [research, analysis, interview, revision, other]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [todo, doing, blocked, done]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        dueDate:
+          type: ["string", "null"]
+          format: date
+
+    Interview:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        taskId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        objective:
+          type: ["string", "null"]
+        intervieweeName:
+          type: ["string", "null"]
+        intervieweeRole:
+          type: ["string", "null"]
+        scheduledAt:
+          type: ["string", "null"]
+          format: date-time
+        conductedAt:
+          type: ["string", "null"]
+          format: date-time
+        status:
+          type: string
+          enum: [planned, scheduled, completed, cancelled]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - status
+        - createdAt
+        - updatedAt
+
+    InterviewGuide:
+      type: object
+      properties:
+        id:
+          type: integer
+        interviewId:
+          type: integer
+        contentMd:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - interviewId
+        - contentMd
+        - createdAt
+        - updatedAt
+
+    InterviewWithGuide:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        taskId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        objective:
+          type: ["string", "null"]
+        intervieweeName:
+          type: ["string", "null"]
+        intervieweeRole:
+          type: ["string", "null"]
+        scheduledAt:
+          type: ["string", "null"]
+          format: date-time
+        conductedAt:
+          type: ["string", "null"]
+          format: date-time
+        status:
+          type: string
+          enum: [planned, scheduled, completed, cancelled]
+        guide:
+          anyOf:
+            - $ref: "#/components/schemas/InterviewGuide"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - title
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateInterviewBody:
+      type: object
+      properties:
+        taskId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        objective:
+          type: ["string", "null"]
+        intervieweeName:
+          type: ["string", "null"]
+        intervieweeRole:
+          type: ["string", "null"]
+        scheduledAt:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - title
+
+    UpdateInterviewBody:
+      type: object
+      properties:
+        title:
+          type: string
+        objective:
+          type: ["string", "null"]
+        intervieweeName:
+          type: ["string", "null"]
+        intervieweeRole:
+          type: ["string", "null"]
+        scheduledAt:
+          type: ["string", "null"]
+          format: date-time
+        conductedAt:
+          type: ["string", "null"]
+          format: date-time
+        status:
+          type: string
+          enum: [planned, scheduled, completed, cancelled]
+
+    UpsertInterviewGuideBody:
+      type: object
+      properties:
+        contentMd:
+          type: string
+      required:
+        - contentMd
+
+    ArtifactLink:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        fromObjectType:
+          type: string
+        fromObjectId:
+          type: integer
+        linkType:
+          type: string
+          enum: [supports, derived_from, answers, relates_to, cites, organizes, materializes, renders_to, comments_on, resolves, invalidates, requires_sync, generated_from, evidences, tests]
+        toObjectType:
+          type: string
+        toObjectId:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - fromObjectType
+        - fromObjectId
+        - linkType
+        - toObjectType
+        - toObjectId
+        - createdAt
+
+    CreateArtifactLinkBody:
+      type: object
+      properties:
+        fromObjectType:
+          type: string
+        fromObjectId:
+          type: integer
+        linkType:
+          type: string
+          enum: [supports, derived_from, answers, relates_to, cites, organizes, materializes, renders_to, comments_on, resolves, invalidates, requires_sync, generated_from, evidences, tests]
+        toObjectType:
+          type: string
+        toObjectId:
+          type: integer
+      required:
+        - fromObjectType
+        - fromObjectId
+        - linkType
+        - toObjectType
+        - toObjectId
+
+    SyncIssue:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        sourceObjectType:
+          type: string
+        sourceObjectId:
+          type: integer
+        affectedObjectType:
+          type: string
+        affectedObjectId:
+          type: integer
+        issueType:
+          type: string
+          enum: [drift, missing_evidence, stale_reference, conflict]
+        status:
+          type: string
+          enum: [open, resolved, ignored]
+        summary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - id
+        - projectId
+        - sourceObjectType
+        - sourceObjectId
+        - affectedObjectType
+        - affectedObjectId
+        - issueType
+        - status
+        - summary
+        - createdAt
+
+    UpdateSyncIssueBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [open, resolved, ignored]
