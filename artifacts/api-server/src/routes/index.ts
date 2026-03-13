@@ -11,6 +11,7 @@ import reviewsRouter from "./reviews";
 import gapsRouter from "./gaps";
 import interviewsRouter from "./interviews";
 import linksRouter from "./links";
+import changeLogRouter from "./changeLog";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use(reviewsRouter);
 router.use(gapsRouter);
 router.use(interviewsRouter);
 router.use(linksRouter);
+router.use(changeLogRouter);
 
 export default router;

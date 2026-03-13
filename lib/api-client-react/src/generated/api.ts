@@ -18,7 +18,9 @@ import type {
 
 import type {
   ArtifactLink,
+  ChangeLogEntry,
   CreateArtifactLinkBody,
+  CreateChangeLogBody,
   CreateDecisionBody,
   CreateExtractBody,
   CreateGapBody,
@@ -45,6 +47,7 @@ import type {
   InterviewGuide,
   InterviewWithGuide,
   ListArtifactLinksParams,
+  ListChangeLogParams,
   Outline,
   OutlineBlock,
   OutlineWithBlocks,
@@ -6475,4 +6478,203 @@ export const useUpdateSyncIssue = <
   TContext
 > => {
   return useMutation(getUpdateSyncIssueMutationOptions(options));
+};
+
+/**
+ * @summary List change log entries for an object
+ */
+export const getListChangeLogUrl = (
+  projectId: number,
+  params: ListChangeLogParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/projects/${projectId}/change-log?${stringifiedParams}`
+    : `/api/projects/${projectId}/change-log`;
+};
+
+export const listChangeLog = async (
+  projectId: number,
+  params: ListChangeLogParams,
+  options?: RequestInit,
+): Promise<ChangeLogEntry[]> => {
+  return customFetch<ChangeLogEntry[]>(getListChangeLogUrl(projectId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListChangeLogQueryKey = (
+  projectId: number,
+  params?: ListChangeLogParams,
+) => {
+  return [
+    `/api/projects/${projectId}/change-log`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListChangeLogQueryOptions = <
+  TData = Awaited<ReturnType<typeof listChangeLog>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  params: ListChangeLogParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listChangeLog>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListChangeLogQueryKey(projectId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listChangeLog>>> = ({
+    signal,
+  }) => listChangeLog(projectId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!projectId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listChangeLog>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListChangeLogQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listChangeLog>>
+>;
+export type ListChangeLogQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List change log entries for an object
+ */
+
+export function useListChangeLog<
+  TData = Awaited<ReturnType<typeof listChangeLog>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  params: ListChangeLogParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listChangeLog>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListChangeLogQueryOptions(projectId, params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Record a change log entry
+ */
+export const getCreateChangeLogEntryUrl = (projectId: number) => {
+  return `/api/projects/${projectId}/change-log`;
+};
+
+export const createChangeLogEntry = async (
+  projectId: number,
+  createChangeLogBody: CreateChangeLogBody,
+  options?: RequestInit,
+): Promise<ChangeLogEntry> => {
+  return customFetch<ChangeLogEntry>(getCreateChangeLogEntryUrl(projectId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createChangeLogBody),
+  });
+};
+
+export const getCreateChangeLogEntryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createChangeLogEntry>>,
+    TError,
+    { projectId: number; data: BodyType<CreateChangeLogBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createChangeLogEntry>>,
+  TError,
+  { projectId: number; data: BodyType<CreateChangeLogBody> },
+  TContext
+> => {
+  const mutationKey = ["createChangeLogEntry"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createChangeLogEntry>>,
+    { projectId: number; data: BodyType<CreateChangeLogBody> }
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return createChangeLogEntry(projectId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateChangeLogEntryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createChangeLogEntry>>
+>;
+export type CreateChangeLogEntryMutationBody = BodyType<CreateChangeLogBody>;
+export type CreateChangeLogEntryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Record a change log entry
+ */
+export const useCreateChangeLogEntry = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createChangeLogEntry>>,
+    TError,
+    { projectId: number; data: BodyType<CreateChangeLogBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createChangeLogEntry>>,
+  TError,
+  { projectId: number; data: BodyType<CreateChangeLogBody> },
+  TContext
+> => {
+  return useMutation(getCreateChangeLogEntryMutationOptions(options));
 };

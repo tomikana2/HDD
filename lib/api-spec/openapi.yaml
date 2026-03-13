@@ -1723,6 +1723,60 @@ paths:
               schema:
                 $ref: "#/components/schemas/SyncIssue"
 
+  /projects/{projectId}/change-log:
+    get:
+      operationId: listChangeLog
+      tags: [changeLog]
+      summary: List change log entries for an object
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: objectType
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: objectId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Change log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChangeLogEntry"
+    post:
+      operationId: createChangeLogEntry
+      tags: [changeLog]
+      summary: Record a change log entry
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChangeLogBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeLogEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -3183,3 +3237,49 @@ components:
         status:
           type: string
           enum: [open, resolved, ignored]
+
+    ChangeLogEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        objectType:
+          type: string
+        objectId:
+          type: integer
+        summary:
+          type: string
+        reason:
+          type: ["string", "null"]
+        snapshot:
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - objectType
+        - objectId
+        - summary
+        - createdAt
+
+    CreateChangeLogBody:
+      type: object
+      properties:
+        objectType:
+          type: string
+        objectId:
+          type: integer
+        summary:
+          type: string
+        reason:
+          type: string
+        snapshot:
+          type: object
+      required:
+        - objectType
+        - objectId
+        - summary

@@ -10,3 +10,4 @@ export * from "./reviews";
 export * from "./gaps";
 export * from "./interviews";
 export * from "./links";
+export * from "./changeLog";

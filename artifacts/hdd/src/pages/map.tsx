@@ -25,6 +25,8 @@ import {
   useCreateGap,
   useUpdateTask,
   useCreateTask,
+  useListChangeLog,
+  useCreateChangeLogEntry,
 } from "@workspace/api-client-react";
 import {
   ReactFlow,
@@ -42,7 +44,7 @@ import "@xyflow/react/dist/style.css";
 import {
   HelpCircle, Lightbulb, Database, Target, CheckCircle2,
   MessageSquare, X, Plus, Save, ChevronRight,
-  Link2, Unlink, ArrowRight, Trash2, AlignLeft,
+  Link2, Unlink, ArrowRight, Trash2, AlignLeft, Clock, History,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────
@@ -457,19 +459,33 @@ function Btn({ onClick, children, variant = "primary", disabled = false, style }
 // ─────────────────────────────────────────────────────────
 // Edit panel
 // ─────────────────────────────────────────────────────────
+function formatRelativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "たった今";
+  if (m < 60) return `${m}分前`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}時間前`;
+  const day = Math.floor(h / 24);
+  return `${day}日前`;
+}
+
 function EditPanel({ node, projectId, onClose, invalidate }: {
   node: Node; projectId: number; onClose: () => void; invalidate: (t: string) => void;
 }) {
   const d = node.data as HddNodeData & { outlineId?: number };
   const { nodeType, rawId } = d;
   const meta = NODE_META[nodeType] ?? NODE_META.rq;
+  const objectType = OBJ_TYPE[nodeType] ?? nodeType;
 
+  const [tab, setTab] = useState<"edit" | "history">("edit");
   const [form, setForm] = useState<Record<string, any>>({
     title: d.label ?? "", statement: d.label ?? "",
     status: d.status ?? "open", priority: "",
     description: "", answerSummary: "", confidenceScore: "", rationale: "", severity: d.sub ?? "",
     heading: d.label ?? "", keyMessage: d.sub ?? "",
   });
+  const [reason, setReason] = useState("");
   const set = (k: string, v: any) => setForm(f => ({ ...f, [k]: v }));
 
   const updateRQ      = useUpdateResearchQuestion();
@@ -477,117 +493,205 @@ function EditPanel({ node, projectId, onClose, invalidate }: {
   const updateGap     = useUpdateGap();
   const updateTask    = useUpdateTask();
   const updateOutline = useUpdateOutlineBlock();
+  const recordChange  = useCreateChangeLogEntry();
   const [saving, setSaving] = useState(false);
   const [saved,  setSaved]  = useState(false);
+
+  const { data: historyEntries = [], refetch: refetchHistory } = useListChangeLog(
+    projectId,
+    { objectType, objectId: rawId },
+    { query: { enabled: tab === "history" } }
+  );
 
   const save = async () => {
     setSaving(true);
     try {
+      let summary = "";
       if (nodeType === "rq") {
         await updateRQ.mutateAsync({ projectId, rqId: rawId, data: { title: form.title, status: form.status, description: form.description || null, answerSummary: form.answerSummary || null, priority: form.priority || undefined } });
+        summary = `タイトル: "${form.title}" / ステータス: ${form.status}`;
         invalidate("rq");
       } else if (nodeType === "hypothesis") {
         await updateHyp.mutateAsync({ projectId, hypothesisId: rawId, data: { statement: form.statement, status: form.status, confidenceScore: form.confidenceScore ? Number(form.confidenceScore) : null, rationale: form.rationale || null } });
+        summary = `ステータス: ${form.status} / 信頼度: ${form.confidenceScore || "—"}`;
         invalidate("hypothesis");
       } else if (nodeType === "outline") {
         if (d.outlineId) {
           await updateOutline.mutateAsync({ projectId, outlineId: d.outlineId, blockId: rawId, data: { heading: form.heading || null, keyMessage: form.keyMessage || null } });
+          summary = `見出し: "${form.heading}"`;
           invalidate("outline");
         }
       } else if (nodeType === "gap") {
         await updateGap.mutateAsync({ projectId, gapId: rawId, data: { title: form.title, status: form.status, severity: form.severity || undefined } });
+        summary = `タイトル: "${form.title}" / ステータス: ${form.status}`;
         invalidate("gap");
       } else if (nodeType === "task") {
         await updateTask.mutateAsync({ projectId, taskId: rawId, data: { title: form.title, status: form.status } });
+        summary = `タイトル: "${form.title}" / ステータス: ${form.status}`;
         invalidate("task");
+      }
+      if (summary) {
+        await recordChange.mutateAsync({
+          projectId,
+          data: { objectType, objectId: rawId, summary, reason: reason.trim() || undefined }
+        });
+        setReason("");
       }
       setSaved(true); setTimeout(() => setSaved(false), 1800);
     } catch (e) { console.error(e); } finally { setSaving(false); }
   };
 
   const editable = nodeType !== "source" && nodeType !== "review";
+  const tabStyle = (active: boolean): React.CSSProperties => ({
+    flex: 1, padding: "7px 0", fontSize: 10.5, fontWeight: active ? 700 : 500,
+    background: "none", border: "none", borderBottom: active ? `2px solid ${C.text}` : `2px solid transparent`,
+    color: active ? C.text : C.muted, cursor: "pointer", letterSpacing: "0.06em",
+    textTransform: "uppercase" as const, fontFamily: "inherit",
+  });
 
   return (
     <Panel
-      title={`${meta.label}を編集`}
-      sub={form.title || form.statement}
+      title={`${meta.label}`}
+      sub={form.title || form.statement || form.heading}
       icon={meta.Icon}
       accent={meta.accent}
       onClose={onClose}
-      footer={editable ? (
+      footer={tab === "edit" && editable ? (
         <>
           <Btn onClick={save} disabled={saving}><Save style={{ width: 12, height: 12 }} />{saved ? "保存済 ✓" : saving ? "保存中..." : "保存"}</Btn>
           <Btn onClick={onClose} variant="ghost">閉じる</Btn>
         </>
       ) : undefined}
     >
-      {nodeType === "rq" && (<>
-        <Field label="タイトル"><input value={form.title} onChange={e => set("title", e.target.value)} style={fld} /></Field>
-        <Field label="ステータス">
-          <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
-            <option value="open">Open</option><option value="in_progress">In Progress</option>
-            <option value="answered">Answered</option><option value="blocked">Blocked</option>
-          </select>
-        </Field>
-        <Field label="優先度">
-          <select value={form.priority} onChange={e => set("priority", e.target.value)} style={sel}>
-            <option value="">—</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-          </select>
-        </Field>
-        <Field label="説明"><textarea rows={3} value={form.description} onChange={e => set("description", e.target.value)} style={fld} /></Field>
-        <Field label="回答サマリー"><textarea rows={3} value={form.answerSummary} onChange={e => set("answerSummary", e.target.value)} style={fld} /></Field>
-      </>)}
-      {nodeType === "hypothesis" && (<>
-        <Field label="仮説ステートメント"><textarea rows={3} value={form.statement} onChange={e => set("statement", e.target.value)} style={fld} /></Field>
-        <Field label="ステータス">
-          <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
-            <option value="draft">Draft</option><option value="plausible">Plausible</option>
-            <option value="validated">Validated</option><option value="weakened">Weakened</option><option value="rejected">Rejected</option>
-          </select>
-        </Field>
-        <Field label="信頼度 (0–100)"><input type="number" min={0} max={100} value={form.confidenceScore} onChange={e => set("confidenceScore", e.target.value)} style={fld} /></Field>
-        <Field label="根拠"><textarea rows={3} value={form.rationale} onChange={e => set("rationale", e.target.value)} style={fld} /></Field>
-      </>)}
-      {nodeType === "gap" && (<>
-        <Field label="タイトル"><input value={form.title} onChange={e => set("title", e.target.value)} style={fld} /></Field>
-        <Field label="ステータス">
-          <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
-            <option value="open">Open</option><option value="in_progress">In Progress</option>
-            <option value="resolved">Resolved</option><option value="closed">Closed</option>
-          </select>
-        </Field>
-        <Field label="深刻度">
-          <select value={form.severity} onChange={e => set("severity", e.target.value)} style={sel}>
-            <option value="">—</option><option value="critical">Critical</option><option value="high">High</option>
-            <option value="medium">Medium</option><option value="low">Low</option>
-          </select>
-        </Field>
-      </>)}
-      {nodeType === "outline" && (<>
-        <Field label="セクション見出し">
-          <input value={form.heading} onChange={e => set("heading", e.target.value)} style={fld} />
-        </Field>
-        <Field label="キーメッセージ">
-          <textarea rows={3} value={form.keyMessage} onChange={e => set("keyMessage", e.target.value)} style={fld} />
-        </Field>
-        {!d.outlineId && (
-          <p style={{ fontSize: 10, color: C.red, marginTop: -8, marginBottom: 8 }}>
-            ※ アウトラインが存在しないため保存できません。Outlineページで作成してください。
+      {/* Tabs */}
+      <div style={{ display: "flex", marginBottom: 14, borderBottom: `1px solid ${C.border}`, marginLeft: -18, marginRight: -18, paddingLeft: 18, paddingRight: 18 }}>
+        <button style={tabStyle(tab === "edit")} onClick={() => setTab("edit")}>編集</button>
+        <button style={tabStyle(tab === "history")} onClick={() => { setTab("history"); refetchHistory(); }}>
+          <History style={{ width: 10, height: 10, display: "inline", marginRight: 4, verticalAlign: "middle" }} />
+          変更履歴
+        </button>
+      </div>
+
+      {/* Edit tab */}
+      {tab === "edit" && (<>
+        {nodeType === "rq" && (<>
+          <Field label="タイトル"><input value={form.title} onChange={e => set("title", e.target.value)} style={fld} /></Field>
+          <Field label="ステータス">
+            <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
+              <option value="open">Open</option><option value="in_progress">In Progress</option>
+              <option value="answered">Answered</option><option value="blocked">Blocked</option>
+            </select>
+          </Field>
+          <Field label="優先度">
+            <select value={form.priority} onChange={e => set("priority", e.target.value)} style={sel}>
+              <option value="">—</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+            </select>
+          </Field>
+          <Field label="説明"><textarea rows={3} value={form.description} onChange={e => set("description", e.target.value)} style={fld} /></Field>
+          <Field label="回答サマリー"><textarea rows={3} value={form.answerSummary} onChange={e => set("answerSummary", e.target.value)} style={fld} /></Field>
+        </>)}
+        {nodeType === "hypothesis" && (<>
+          <Field label="仮説ステートメント"><textarea rows={3} value={form.statement} onChange={e => set("statement", e.target.value)} style={fld} /></Field>
+          <Field label="ステータス">
+            <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
+              <option value="draft">Draft</option><option value="plausible">Plausible</option>
+              <option value="validated">Validated</option><option value="weakened">Weakened</option><option value="rejected">Rejected</option>
+            </select>
+          </Field>
+          <Field label="信頼度 (0–100)"><input type="number" min={0} max={100} value={form.confidenceScore} onChange={e => set("confidenceScore", e.target.value)} style={fld} /></Field>
+          <Field label="根拠"><textarea rows={3} value={form.rationale} onChange={e => set("rationale", e.target.value)} style={fld} /></Field>
+        </>)}
+        {nodeType === "gap" && (<>
+          <Field label="タイトル"><input value={form.title} onChange={e => set("title", e.target.value)} style={fld} /></Field>
+          <Field label="ステータス">
+            <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
+              <option value="open">Open</option><option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option><option value="closed">Closed</option>
+            </select>
+          </Field>
+          <Field label="深刻度">
+            <select value={form.severity} onChange={e => set("severity", e.target.value)} style={sel}>
+              <option value="">—</option><option value="critical">Critical</option><option value="high">High</option>
+              <option value="medium">Medium</option><option value="low">Low</option>
+            </select>
+          </Field>
+        </>)}
+        {nodeType === "outline" && (<>
+          <Field label="セクション見出し">
+            <input value={form.heading} onChange={e => set("heading", e.target.value)} style={fld} />
+          </Field>
+          <Field label="キーメッセージ">
+            <textarea rows={3} value={form.keyMessage} onChange={e => set("keyMessage", e.target.value)} style={fld} />
+          </Field>
+          {!d.outlineId && (
+            <p style={{ fontSize: 10, color: C.red, marginTop: -8, marginBottom: 8 }}>
+              ※ アウトラインが存在しないため保存できません。Outlineページで作成してください。
+            </p>
+          )}
+        </>)}
+        {nodeType === "task" && (<>
+          <Field label="タイトル"><input value={form.title} onChange={e => set("title", e.target.value)} style={fld} /></Field>
+          <Field label="ステータス">
+            <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
+              <option value="todo">To Do</option><option value="doing">Doing</option><option value="done">Done</option>
+            </select>
+          </Field>
+        </>)}
+        {!editable && (
+          <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.7, textAlign: "center", padding: "24px 0" }}>
+            専用ページで管理してください。
           </p>
         )}
+        {editable && (
+          <div style={{ marginTop: 4, paddingTop: 12, borderTop: `1px dashed ${C.border}` }}>
+            <Field label="変更理由（任意）">
+              <textarea
+                rows={2}
+                value={reason}
+                onChange={e => setReason(e.target.value)}
+                placeholder="なぜこの変更を行いましたか？"
+                style={{ ...fld, fontSize: 11.5, color: C.muted }}
+              />
+            </Field>
+          </div>
+        )}
       </>)}
-      {nodeType === "task" && (<>
-        <Field label="タイトル"><input value={form.title} onChange={e => set("title", e.target.value)} style={fld} /></Field>
-        <Field label="ステータス">
-          <select value={form.status} onChange={e => set("status", e.target.value)} style={sel}>
-            <option value="todo">To Do</option><option value="doing">Doing</option><option value="done">Done</option>
-          </select>
-        </Field>
-      </>)}
-      {!editable && (
-        <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.7, textAlign: "center", padding: "24px 0" }}>
-          専用ページで管理してください。
-        </p>
+
+      {/* History tab */}
+      {tab === "history" && (
+        <div>
+          {historyEntries.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "32px 0", color: C.muted }}>
+              <Clock style={{ width: 28, height: 28, marginBottom: 10, opacity: 0.3 }} />
+              <p style={{ fontSize: 12 }}>変更履歴がありません</p>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+              {historyEntries.map((entry, i) => (
+                <div key={entry.id} style={{
+                  padding: "11px 0", borderBottom: i < historyEntries.length - 1 ? `1px solid ${C.border}` : "none",
+                  display: "flex", gap: 10, alignItems: "flex-start",
+                }}>
+                  <div style={{ width: 24, height: 24, borderRadius: "50%", background: C.bg, border: `1px solid ${C.border}`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
+                    <Clock style={{ width: 10, height: 10, color: C.muted }} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 3 }}>
+                      <span style={{ fontSize: 9.5, color: C.muted, fontWeight: 500 }}>{formatRelativeTime(entry.createdAt)}</span>
+                    </div>
+                    <p style={{ fontSize: 11.5, color: C.text, margin: "0 0 4px", lineHeight: 1.5, fontWeight: 500 }}>{entry.summary}</p>
+                    {entry.reason && (
+                      <div style={{ display: "flex", gap: 5, alignItems: "flex-start", background: C.bg, border: `1px solid ${C.border}`, borderRadius: 3, padding: "5px 8px" }}>
+                        <span style={{ fontSize: 9, color: C.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", flexShrink: 0, paddingTop: 1 }}>理由</span>
+                        <p style={{ fontSize: 11, color: C.muted, margin: 0, lineHeight: 1.5 }}>{entry.reason}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </Panel>
   );

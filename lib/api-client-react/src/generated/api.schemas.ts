@@ -1566,9 +1566,36 @@ export interface UpdateSyncIssueBody {
   status?: UpdateSyncIssueBodyStatus;
 }
 
+export interface ChangeLogEntry {
+  id: number;
+  projectId: number;
+  objectType: string;
+  objectId: number;
+  summary: string;
+  /** @nullable */
+  reason?: string | null;
+  snapshot?: unknown | null;
+  createdAt: string;
+}
+
+export type CreateChangeLogBodySnapshot = { [key: string]: unknown };
+
+export interface CreateChangeLogBody {
+  objectType: string;
+  objectId: number;
+  summary: string;
+  reason?: string;
+  snapshot?: CreateChangeLogBodySnapshot;
+}
+
 export type ListArtifactLinksParams = {
   fromObjectType?: string;
   fromObjectId?: number;
   toObjectType?: string;
   toObjectId?: number;
+};
+
+export type ListChangeLogParams = {
+  objectType: string;
+  objectId: number;
 };

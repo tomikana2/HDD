@@ -1653,3 +1653,42 @@ export const UpdateSyncIssueResponse = zod.object({
   createdAt: zod.date(),
   resolvedAt: zod.date().nullish(),
 });
+
+/**
+ * @summary List change log entries for an object
+ */
+export const ListChangeLogParams = zod.object({
+  projectId: zod.coerce.number(),
+});
+
+export const ListChangeLogQueryParams = zod.object({
+  objectType: zod.coerce.string(),
+  objectId: zod.coerce.number(),
+});
+
+export const ListChangeLogResponseItem = zod.object({
+  id: zod.number(),
+  projectId: zod.number(),
+  objectType: zod.string(),
+  objectId: zod.number(),
+  summary: zod.string(),
+  reason: zod.string().nullish(),
+  snapshot: zod.unknown().nullish(),
+  createdAt: zod.date(),
+});
+export const ListChangeLogResponse = zod.array(ListChangeLogResponseItem);
+
+/**
+ * @summary Record a change log entry
+ */
+export const CreateChangeLogEntryParams = zod.object({
+  projectId: zod.coerce.number(),
+});
+
+export const CreateChangeLogEntryBody = zod.object({
+  objectType: zod.string(),
+  objectId: zod.number(),
+  summary: zod.string(),
+  reason: zod.string().optional(),
+  snapshot: zod.object({}).passthrough().optional(),
+});
